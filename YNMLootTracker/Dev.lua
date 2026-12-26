@@ -28,7 +28,8 @@ local function Make(raid, li, at, lt, from, to, step, other)
         local name, class = Person(i)
         s.p[name] = class
         if (i * step) % 5 < 2 then
-            s.e[#s.e + 1] = { k = ns.Loot.NewId(), w = name, c = class, i = ITEMS[i % #ITEMS + 1], t = at + math.floor((lt - at) * (i - from + 1) / (to - from + 2)) }
+            local item = ITEMS[i % #ITEMS + 1]
+            s.e[#s.e + 1] = { k = ns.Loot.NewId(), w = name, c = class, i = item, t = at + math.floor((lt - at) * (i - from + 1) / (to - from + 2)) }
         end
     end
     return s

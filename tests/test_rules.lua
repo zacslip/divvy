@@ -36,6 +36,11 @@ for _, f in ipairs(files) do
     for _, rule in ipairs(FORBIDDEN) do
         if code:find(rule[1], 1, true) and not (rule[1] == "SendAddonMessage" and f:find("Share.lua", 1, true)) then bad[#bad + 1] = f .. " uses " .. rule[1] .. ": " .. rule[2] end
     end
+    if not f:find("Strings.lua", 1, true) then
+        for line in s:gmatch("[^\n]+") do
+            if #line > 160 then bad[#bad + 1] = f .. " has a line over 160 letters (luacheck): " .. line:sub(1, 50) end
+        end
+    end
     if s:find("\r", 1, true) then bad[#bad + 1] = f .. " has Windows line endings (keep LF)" end
     -- "Interface\Icons" with single backslashes loses them, and the texture silently doesn't load.
     local i = 1

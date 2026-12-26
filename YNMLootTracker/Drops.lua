@@ -37,8 +37,10 @@ local others, mine
 local function Read(text)
     if not others then
         others, mine = {}, {}
-        for _, g in ipairs({ LOOT_ITEM or "%s receives loot: %s.", LOOT_ITEM_MULTIPLE or "%s receives loot: %sx%d." }) do others[#others + 1] = Pattern(g) end
-        for _, g in ipairs({ LOOT_ITEM_SELF or "You receive loot: %s.", LOOT_ITEM_SELF_MULTIPLE or "You receive loot: %sx%d." }) do mine[#mine + 1] = Pattern(g) end
+        others[1] = Pattern(LOOT_ITEM or "%s receives loot: %s.")
+        others[2] = Pattern(LOOT_ITEM_MULTIPLE or "%s receives loot: %sx%d.")
+        mine[1] = Pattern(LOOT_ITEM_SELF or "You receive loot: %s.")
+        mine[2] = Pattern(LOOT_ITEM_SELF_MULTIPLE or "You receive loot: %sx%d.")
     end
     -- Mine first: "You receive loot" could never be someone's name, but the patterns are loose.
     for _, p in ipairs(mine) do
