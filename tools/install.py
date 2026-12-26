@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NAME = "GSwag"
+NAME = "Divvy"
 DEFAULT = r"C:\Program Files (x86)\World of Warcraft\_forever_"
 
 

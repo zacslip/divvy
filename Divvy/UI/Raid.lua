@@ -124,7 +124,7 @@ local function BuildRow(parent, w, left)
     r.plus = UI.Button(r, L.PLUS, 42, w - 50, 0, function()
         local p = r.person
         local go = UI.MinusHeld() and UI.Minus or UI.Plus
-        go(Run, p.name, p.class, _G.GSwagFrame, r.plus, left)
+        go(Run, p.name, p.class, _G.DivvyFrame, r.plus, left)
     end, 19)
     if r.plus.SetMotionScriptsWhileDisabled then r.plus:SetMotionScriptsWhileDisabled(true) end
     UI.Tip(r.plus, function()

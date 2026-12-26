@@ -1,8 +1,8 @@
-# G-Swag
+# Divvy
 
 Who's had raid loot this week, what they got, and every week before. Made for raid leaders and officers on **WoW Forever**.
 
-Open it with **/gswag** or the minimap button.
+Open it with **/divvy** or the minimap button.
 
 **Raid**
 - Your raid by group, with the items everyone has had from it this week, or **No loot yet**. Works for 10, 20 and 40 players.
@@ -25,4 +25,4 @@ Open it with **/gswag** or the minimap button.
 
 It shows your own raids only, and everything is saved on your own PC. Nothing is sent to anyone or posted in chat.
 
-Most of the code was written with Claude (Anthropic's AI); it's designed, tested and run by zacslip for a real guild. The code is open: [GitHub](https://github.com/zacslip/g-swag).
+Most of the code was written with Claude (Anthropic's AI); it's designed, tested and run by zacslip for a real guild. The code is open: [GitHub](https://github.com/zacslip/divvy).

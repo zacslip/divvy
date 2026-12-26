@@ -1,4 +1,4 @@
-# Contributing to G-Swag
+# Contributing to Divvy
 
 You need Python 3.10+ and git. The tests run the addon in a fake WoW, so the game isn't needed for them.
 
@@ -17,7 +17,7 @@ with 40, and past weeks. It's kept apart from the real lists. The CurseForge bui
 | File | What it does |
 |---|---|
 | `Strings.lua` | Every piece of text the player reads. |
-| `Core.lua` | Saved data, events, the error catcher, `/gswag`. |
+| `Core.lua` | Saved data, events, the error catcher, `/divvy`. |
 | `Names.lua` | One name per player ("First Surname"), however the game writes it. |
 | `Loot.lua` | Who got what: weeks, raids, and every change (give, take off, offspec, skip). |
 | `Group.lua` | Who's in the raid and in which group. |

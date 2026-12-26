@@ -1,4 +1,4 @@
--- Fake WoW API for testing G-Swag outside the game (Lua 5.1, run through tests/run.py).
+-- Fake WoW API for testing Divvy outside the game (Lua 5.1, run through tests/run.py).
 -- From Yeah Nah Mate's tests (same author, MIT), plus the raid roster.
 -- Things that matter:
 --  * Frames behave like the real ones: an unknown method name (Capitalised) is a no-op, but an

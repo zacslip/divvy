@@ -6,7 +6,7 @@ local UI = {}
 ns.UI = UI
 
 UI.INNER_W = 1090                -- the pages' width
-UI.ICON = "Interface\\AddOns\\GSwag\\Media\\icon"
+UI.ICON = "Interface\\AddOns\\Divvy\\Media\\icon"
 
 -- Blizzard's frame template closes through its panel system, which is blocked in combat and taints
 -- Blizzard's UI. Our X just hides our own window.

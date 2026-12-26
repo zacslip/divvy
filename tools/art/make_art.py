@@ -1,5 +1,5 @@
 """Makes the addon's pictures. No game art. Run: python tools/art/make_art.py  (needs Pillow)
-From logo.png and title.png (zacslip's), and a ring drawn here, it writes GSwag/Media/title.tga (2048x64, the bar
+From logo.png and title.png (zacslip's), and a ring drawn here, it writes Divvy/Media/title.tga (2048x64, the bar
 across the window), ring.tga (256x256, the logo in its ring) and icon.tga (128x128), and
 tools/curseforge/icon.png (400x400, the project icon)."""
 import os
@@ -7,7 +7,7 @@ import os
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "..", "GSwag", "Media")
+OUT = os.path.join(HERE, "..", "..", "Divvy", "Media")
 K = 4                                     # drawn 4x, then scaled down for smooth edges
 
 

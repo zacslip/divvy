@@ -110,10 +110,10 @@ end
 
 ns.OnEvent("ADDON_LOADED", function(name)
     if name ~= ADDON then return end
-    if type(GSwagDB) ~= "table" then GSwagDB = {} end
-    local old = GSwagDB.schema and GSwagDB.schema < 3
-    Fill(GSwagDB, DEFAULTS)
-    ns.db = GSwagDB
+    if type(DivvyDB) ~= "table" then DivvyDB = {} end
+    local old = DivvyDB.schema and DivvyDB.schema < 3
+    Fill(DivvyDB, DEFAULTS)
+    ns.db = DivvyDB
     if old then
         -- Test versions shared raids between officers: keep only my own.
         for i = #ns.db.sessions, 1, -1 do if not ns.db.sessions[i].mine then table.remove(ns.db.sessions, i) end end
@@ -125,7 +125,7 @@ ns.OnEvent("ADDON_LOADED", function(name)
 end)
 
 ---------------------------------------------------------------------------------------------------
--- /gswag
+-- /divvy
 
 function ns.Slash(input)
     local cmd = strtrim(strlower(input or ""))
@@ -147,6 +147,6 @@ function ns.Slash(input)
     end
 end
 
-SLASH_GSWAG1 = "/gswag"
-SlashCmdList.GSWAG = function(input) ns.Safe(ns.Slash, input) end
-function GSwag_OnAddonCompartmentClick() ns.Safe(ns.UI.Toggle) end
+SLASH_DIVVY1 = "/divvy"
+SlashCmdList.DIVVY = function(input) ns.Safe(ns.Slash, input) end
+function Divvy_OnAddonCompartmentClick() ns.Safe(ns.UI.Toggle) end

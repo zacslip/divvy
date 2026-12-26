@@ -29,4 +29,4 @@ jobs:
       - name: luacheck
         uses: lunarmodules/luacheck@cc089e3f65acdd1ef8716cc73a3eca24a6b845e4   # v1.2.0
         with:
-          args: GSwag
+          args: Divvy

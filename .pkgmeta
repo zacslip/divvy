@@ -1,12 +1,12 @@
-# BigWigs packager (https://github.com/BigWigsMods/packager). The addon lives in GSwag/ inside
+# BigWigs packager (https://github.com/BigWigsMods/packager). The addon lives in Divvy/ inside
 # the repo; the zip holds just that folder, without the test raids (Dev.lua).
-package-as: GSwag
+package-as: Divvy
 
 move-folders:
-  GSwag/GSwag: GSwag
+  Divvy/Divvy: Divvy
 
 ignore:
-  - GSwag/Dev.lua
+  - Divvy/Dev.lua
   - tests
   - tools
   - README.md

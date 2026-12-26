@@ -208,7 +208,7 @@ function UI.PickPlayer(it, parent, anchor, left)
     p:SetHeight(42 + math.ceil(math.max(1, math.min(PICK_MAX, #list)) / 4) * 22)
     p:SetParent(parent)
     p:SetFrameStrata("DIALOG")
-    if parent == _G.GSwagFrame then
+    if parent == _G.DivvyFrame then
         p:ClearAllPoints()
         p:SetPoint("CENTER", parent, "CENTER", 0, 0)
     else
@@ -221,7 +221,7 @@ end
 -- Fixing a piece: a click on its icon.
 
 function UI.Fix(it, anchor)
-    local parent = _G.GSwagFrame
+    local parent = _G.DivvyFrame
     local function Now() return (Again(it)) end
     if not Now() then return end
     Open(parent, anchor, false, {

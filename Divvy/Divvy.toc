@@ -1,11 +1,11 @@
 ## Interface: 16001
-## Title: G-Swag
+## Title: Divvy
 ## Notes: Guild raid loot: who's had what this week, and every week before.
 ## Author: zacslip
 ## Version: 0.1.0
-## SavedVariables: GSwagDB
-## IconTexture: Interface\AddOns\GSwag\Media\icon
-## AddonCompartmentFunc: GSwag_OnAddonCompartmentClick
+## SavedVariables: DivvyDB
+## IconTexture: Interface\AddOns\Divvy\Media\icon
+## AddonCompartmentFunc: Divvy_OnAddonCompartmentClick
 ## X-License: MIT
 
 Strings.lua

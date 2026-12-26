@@ -45,7 +45,7 @@ def guildies():
         return set()
     names = set()
     for f in glob.glob(os.path.join(wow, "WTF", "Account", "*", "SavedVariables", "YeahNahMate.lua")) + \
-            glob.glob(os.path.join(wow, "WTF", "Account", "*", "SavedVariables", "GSwag.lua")):
+            glob.glob(os.path.join(wow, "WTF", "Account", "*", "SavedVariables", "Divvy.lua")):
         try:
             text = open(f, encoding="utf-8", errors="replace").read()
         except OSError:

@@ -1,6 +1,6 @@
 -- The window, clicked through as a raid leader would.
-GSwagDB = nil
-local ns = LoadAddon("GSwag", "GSwag")
+DivvyDB = nil
+local ns = LoadAddon("Divvy", "Divvy")
 FireEvent("PLAYER_ENTERING_WORLD")
 Tick(1)
 local L, Loot, UI = ns.L, ns.Loot, ns.UI
@@ -21,9 +21,9 @@ local function Hold(key) FAKE.held = key; FireEvent("MODIFIER_STATE_CHANGED", "L
 local function Drop(name, item) Loot.Got(Loot.Live(), name, "MAGE", item) end
 FAKE.items = { [279032] = "Dragon Axe", [17064] = "Dragon Shield", [278549] = "Dragon Hat" }
 
-SlashCmdList.GSWAG("")
-check(GSwagFrame:IsShown() and Seen(L.NOT_IN_RAID) and Seen(L.NO_RAID), "opens, and says you're not in a raid")
-check(Seen(L.TITLE) and find(function(o) return o._texture == "Interface\\AddOns\\GSwag\\Media\\ring" end), "the title and the logo")
+SlashCmdList.DIVVY("")
+check(DivvyFrame:IsShown() and Seen(L.NOT_IN_RAID) and Seen(L.NO_RAID), "opens, and says you're not in a raid")
+check(Seen(L.TITLE) and find(function(o) return o._texture == "Interface\\AddOns\\Divvy\\Media\\ring" end), "the title and the logo")
 check(Button(L.TAB_RAID) and Button(L.TAB_HISTORY) and not Has("Loot Tracker") and not Has("New Loot"), "two tabs and Settings, nothing else")
 Click(L.TAB_HISTORY)
 check(Seen(L.WEEK_EMPTY), "the empty History says why")
@@ -36,7 +36,7 @@ Group(rows)
 check(Seen("Group 4") and not Seen("Group 5") and Seen(L.MY_GROUP), "a 20-player raid: four groups")
 check(#findAll(function(o) return o._text == L.PLUS and o:IsVisible() end) == 20, "a +1 beside all 20")
 check(not Row("Bluey Heeler").plus._enabled, "in town +1 is off: there's no raid to count it for")
-local small = GSwagFrame._h
+local small = DivvyFrame._h
 
 Enter("Hyjal Summit", 534)
 check(Seen("Hyjal Summit") and Seen(string.format(L.NOW_SESSION, 1)) and #findAll(function(o) return Plain(o._text) == L.NO_LOOT_YET and o:IsVisible() end) == 20,
@@ -50,7 +50,7 @@ Row("Raider Sb").plus:Click()
 Drop("Raider Sc", 279032)
 Tick(20)
 Drop("Bluey Heeler", 17064)
-check(GSwagFrame._h > small and Seen(string.format(L.UNASSIGNED_N, 2)), "unassigned loot shows along the bottom")
+check(DivvyFrame._h > small and Seen(string.format(L.UNASSIGNED_N, 2)), "unassigned loot shows along the bottom")
 Row("Bluey Heeler").plus:Click()
 check(Seen("What did Bluey Heeler get?") and #findAll(function(o) return o._text == L.GIVE and o:IsVisible() end) == 2, "+1 asks what they got")
 Click(L.GIVE, 1)
@@ -62,7 +62,7 @@ check(Count("Raider Sd") == 1 and Seen(string.format(L.UNASSIGNED_N, 1)), "Just 
 Row("Raider Se").plus:Click()
 Click(L.GIVE)
 check(Count("Raider Se") == 1 and Count("Raider Sc") == 0 and not Seen(L.UNASSIGNED_HINT), "an item someone else received can go to anyone; then the strip goes")
-check(GSwagFrame._h == small, "and the window is its old size")
+check(DivvyFrame._h == small, "and the window is its old size")
 
 -- The key that makes it -1.
 Hold("ALT")
@@ -91,8 +91,8 @@ check(Seen("Who got Dragon Shield?"), "someone else got it: who?")
 Click("Raider Sg")
 check(Count("Raider Sg") == 1 and #Loot.Of(Loot.Now(Loot.Runs()), "Bluey Heeler") == 0, "it moves to them")
 Icon("Raider Sg"):Click()
-GSwagFrame._scripts.OnKeyDown(GSwagFrame, "ESCAPE")
-check(GSwagFrame:IsShown() and not Seen(L.FIX), "Escape closes the menu first, not the window")
+DivvyFrame._scripts.OnKeyDown(DivvyFrame, "ESCAPE")
+check(DivvyFrame:IsShown() and not Seen(L.FIX), "Escape closes the menu first, not the window")
 
 -- No loot yet.
 Click(string.format(L.NONE_YET, 17))
@@ -181,18 +181,18 @@ Click(L.TAB_RAID)
 for i = 21, 40 do rows[i] = { name = "Raider T" .. string.char(76 + i), group = math.floor((i - 1) / 5) + 1, class = "ROGUE" } end
 Group(rows)
 Enter("Onyxia's Lair", 249)
-check(Seen("Group 8") and GSwagFrame._h > small, "a 40-player raid: eight groups")
+check(Seen("Group 8") and DivvyFrame._h > small, "a 40-player raid: eight groups")
 
 -- Opening, clicking and closing in a fight.
 FAKE.combat, FAKE.hideNames = true, true
 FireEvent("PLAYER_REGEN_DISABLED")
 Row("Bluey Heeler").plus:Click()
 check(Count("Bluey Heeler") == 1, "+1 works in a fight")
-GSwagFrame._scripts.OnKeyDown(GSwagFrame, "W")
-check(GSwagFrame:IsShown() and GSwagFrame._propagate == true, "keys still reach the game")
-GSwagFrame._scripts.OnKeyDown(GSwagFrame, "ESCAPE")
-check(not GSwagFrame:IsShown(), "Escape closes it")
-SlashCmdList.GSWAG("")
+DivvyFrame._scripts.OnKeyDown(DivvyFrame, "W")
+check(DivvyFrame:IsShown() and DivvyFrame._propagate == true, "keys still reach the game")
+DivvyFrame._scripts.OnKeyDown(DivvyFrame, "ESCAPE")
+check(not DivvyFrame:IsShown(), "Escape closes it")
+SlashCmdList.DIVVY("")
 check(Row("Bluey Heeler") ~= nil, "opened again in the fight: the raid's still there")
 for _, fn in ipairs({ "GetInstanceInfo", "GetNumSavedInstances", "GetSavedInstanceInfo" }) do
     local real = _G[fn]
@@ -203,15 +203,15 @@ for _, fn in ipairs({ "GetInstanceInfo", "GetNumSavedInstances", "GetSavedInstan
     check(#ERRORS == 0, fn .. " hidden: no error (" .. (ERRORS[1] or "none") .. ")")
 end
 FAKE.combat, FAKE.hideNames = false, false
-GSwagFrame._scripts.OnKeyDown(GSwagFrame, "ESCAPE")
+DivvyFrame._scripts.OnKeyDown(DivvyFrame, "ESCAPE")
 Tick(0.2)
-check(GSwagFrame._propagate == true, "after Escape, keys pass through again")
-SlashCmdList.GSWAG("")
-GSwagFrame.CloseButton:Click()
-check(not GSwagFrame:IsShown() and PanelManagerCalls == 0, "the X closes it without Blizzard's panel code")
+check(DivvyFrame._propagate == true, "after Escape, keys pass through again")
+SlashCmdList.DIVVY("")
+DivvyFrame.CloseButton:Click()
+check(not DivvyFrame:IsShown() and PanelManagerCalls == 0, "the X closes it without Blizzard's panel code")
 
 -- The test raid never touches the real counts.
-SlashCmdList.GSWAG("")
+SlashCmdList.DIVVY("")
 local real = ns.db.sessions
 local before, n = Count("Bluey Heeler"), #real
 local sent = #SENT
@@ -237,11 +237,11 @@ check(Has("scroll for more"), "a long list says how much there is")
 Click("Test data")
 check(ns.testDB == nil and #real == n and Count("Bluey Heeler") == before, "it stays out of the real counts")
 
-SlashCmdList.GSWAG("minimap")
-check(not GSwagMinimapButton:IsShown(), "/gswag minimap hides the button")
-SlashCmdList.GSWAG("minimap")
-check(GSwagMinimapButton:IsShown(), "and shows it")
-for _, cmd in ipairs({ "center", "errors", "what" }) do SlashCmdList.GSWAG(cmd) end
+SlashCmdList.DIVVY("minimap")
+check(not DivvyMinimapButton:IsShown(), "/divvy minimap hides the button")
+SlashCmdList.DIVVY("minimap")
+check(DivvyMinimapButton:IsShown(), "and shows it")
+for _, cmd in ipairs({ "center", "errors", "what" }) do SlashCmdList.DIVVY(cmd) end
 check(#WHISPERS == 0 and #SENT == 0, "nothing goes to chat")
 check(#ERRORS == 0, "no errors (" .. (ERRORS[1] or "none") .. ")")
 
@@ -269,7 +269,7 @@ do
     Add("Hyjal Summit", t - 50, { ["Aa Aa"] = 1, ["Bb Bb"] = 2, ["Cc Cc"] = -1 })
     Tick(5 * 3600, 600)
     if Loot.Week(t - 100) == Loot.Week() then
-        if not GSwagFrame:IsShown() then SlashCmdList.GSWAG("") end
+        if not DivvyFrame:IsShown() then SlashCmdList.DIVVY("") end
         SetRaid({})
         FAKE.raid = false
         FireEvent("GROUP_ROSTER_UPDATE")

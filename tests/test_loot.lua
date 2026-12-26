@@ -1,6 +1,6 @@
 -- Weeks, sessions and runs, as a raid leader's real week would make them.
-GSwagDB = nil
-local ns = LoadAddon("GSwag", "GSwag")
+DivvyDB = nil
+local ns = LoadAddon("Divvy", "Divvy")
 FireEvent("PLAYER_ENTERING_WORLD")
 Tick(1)
 local Loot, Group = ns.Loot, ns.Group
@@ -170,13 +170,13 @@ Tick(120)
 check(Loot.Week() == wk, "a hidden reset time: the last one read is used")
 
 -- Saved data survives a reload; old weeks are dropped in the end.
-local ns2 = LoadAddon("GSwag", "GSwag")
+local ns2 = LoadAddon("Divvy", "Divvy")
 check(#ns2.Loot.Weeks() == #Loot.Weeks() and #ns2.Loot.Weeks() >= 2, "still there after a reload")
-local keptAt = GSwagDB.sessions[1].at
-GSwagDB.sessions[1].at, GSwagDB.sessions[1].lt = 1000, 2000
+local keptAt = DivvyDB.sessions[1].at
+DivvyDB.sessions[1].at, DivvyDB.sessions[1].lt = 1000, 2000
 Enter("Barrow Deeps", 600)
-check(GSwagDB.sessions[1].at == 1000, "old raids are kept for good")
-GSwagDB.sessions[1].at, GSwagDB.sessions[1].lt = keptAt, keptAt
+check(DivvyDB.sessions[1].at == 1000, "old raids are kept for good")
+DivvyDB.sessions[1].at, DivvyDB.sessions[1].lt = keptAt, keptAt
 
 -- Unassigned loot, offspec, and taking off.
 SetRaid({ { name = "Ned Jones", group = 1, class = "SHAMAN" }, { name = "Bluey Heeler", group = 2, class = "WARRIOR" },
@@ -207,10 +207,10 @@ check(#got == 1 and got[1].x.i == nil, "a +1 without an item")
 Loot.TakeOff(got[1])
 check(#Loot.Of(Loot.Runs(run.wk)[1], "Bingo Heeler") == 0 and #Loot.Runs(run.wk)[1].items == #run.items, "that one just goes")
 -- Raids an older test version received from other officers go at load; my own stay.
-GSwagDB = { schema = 2, sessions = { { id = "a", mine = true, r = "Hyjal Summit", at = GetServerTime(), lt = GetServerTime(), b = true, p = {}, e = {} },
+DivvyDB = { schema = 2, sessions = { { id = "a", mine = true, r = "Hyjal Summit", at = GetServerTime(), lt = GetServerTime(), b = true, p = {}, e = {} },
     { id = "b", r = "Onyxia's Lair", at = GetServerTime(), lt = GetServerTime(), b = true, p = {}, e = {} } } }
-local ns3 = LoadAddon("GSwag", "GSwag")
+local ns3 = LoadAddon("Divvy", "Divvy")
 check(#ns3.db.sessions == 1 and ns3.db.sessions[1].id == "a" and ns3.db.schema == 3, "only my own raids are kept")
-LoadAddon("GSwag", "GSwag")
-check(#GSwagDB.sessions == 1, "and that's done once")
+LoadAddon("Divvy", "Divvy")
+check(#DivvyDB.sessions == 1, "and that's done once")
 check(#ERRORS == 0, "no errors (" .. (ERRORS[1] or "none") .. ")")

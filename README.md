@@ -1,10 +1,10 @@
-# G-Swag
+# Divvy
 
 A small **WoW Forever** addon for a guild's raid leaders and officers: who has had raid loot this week, what
 they got, and every week before. Each character has one lockout per raid per week, so loot belongs to a
 player, a raid and a week.
 
-Open it with `/gswag` or the minimap button.
+Open it with `/divvy` or the minimap button.
 
 - **Raid**: the raid you're in, by group, with the items everyone has had from it this week, or **No loot
   yet**. The list at the top picks another of your raids this week.

@@ -1,6 +1,6 @@
 -- Reading the raid: names, groups, and what happens when the game hides names in a fight.
-GSwagDB = nil
-local ns = LoadAddon("GSwag", "GSwag")
+DivvyDB = nil
+local ns = LoadAddon("Divvy", "Divvy")
 local Group, Names = ns.Group, ns.Names
 
 local function Has(name)
