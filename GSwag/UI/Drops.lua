@@ -7,7 +7,7 @@ local UI, Loot = ns.UI, ns.Loot
 local DropsUI = {}
 ns.DropsUI = DropsUI
 
-local ROW, SHOWN, W, TOP = 40, 5, 430, 30
+local ROW, SHOWN, W, TOP = 40, 5, 440, 30
 
 local window
 
@@ -17,11 +17,11 @@ function DropsUI.Card(parent, x, y, w)
     c:SetPoint("TOPLEFT", x, y)
     c:SetSize(w, ROW)
     c.icon = UI.Piece(c, 6, -4, 30, true)
-    c.name = UI.Text(c, "", "GameFontHighlight", 44, -5, w - 226)
-    c.who = UI.Text(c, "", "GameFontHighlightSmall", 44, -22, w - 226)
-    c.plus = UI.Button(c, L.PLUS, 42, w - 176, -8, function() Loot.Give(c.it, c.it.x.r, c.it.x.rc) end)
+    c.name = UI.Text(c, "", "GameFontHighlight", 44, -5, w - 236)
+    c.who = UI.Text(c, "", "GameFontHighlightSmall", 44, -22, w - 236)
+    c.plus = UI.Button(c, L.PLUS, 42, w - 186, -8, function() Loot.Give(c.it, c.it.x.r, c.it.x.rc) end)
     UI.Tip(c.plus, function() return string.format(L.RECEIVED_TIP, c.it.x.r), UI.ItemInfo(c.it.x.i) end)
-    c.else_ = UI.Button(c, L.SOMEONE, 98, w - 132, -8, function() UI.PickPlayer(c.it, parent == window and window or _G.GSwagFrame, c.else_, false) end)
+    c.else_ = UI.Button(c, L.SOMEONE, 108, w - 142, -8, function() UI.PickPlayer(c.it, parent == window and window or _G.GSwagFrame, c.else_, false) end)
     UI.Tip(c.else_, function() return L.SOMEONE_TIP, L.SOMEONE_TIP_2 end)
     c.skip = UI.Button(c, L.SKIP, 26, w - 32, -8, function() Loot.Skip(c.it) end)
     UI.Tip(c.skip, function() return L.SKIP_TIP, L.SKIP_TIP_2 end)

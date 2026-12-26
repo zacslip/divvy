@@ -5,7 +5,7 @@ local L = ns.L
 local UI = {}
 ns.UI = UI
 
-UI.INNER_W = 1050                -- the pages' width
+UI.INNER_W = 1090                -- the pages' width
 UI.ICON = "Interface\\AddOns\\GSwag\\Media\\icon"
 
 -- Blizzard's frame template closes through its panel system, which is blocked in combat and taints

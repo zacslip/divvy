@@ -10,7 +10,7 @@ ns.HistoryUI = History
 
 History.HEIGHT = 460
 local SIDE, GAP, ROW, ROWS, WEEKS, MAX_COLS = 160, 6, 23, 17, 10, 5
-local NUM_W, ALL_W = 60, 42         -- the total columns, and the all-time number beside a raid's items
+local NUM_W, ALL_W = 68, 46         -- the total columns, and the all-time number beside a raid's items
 local TABLE_W = UI.INNER_W - SIDE - GAP
 
 local page
