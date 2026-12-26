@@ -87,14 +87,13 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
 end)
 
 ---------------------------------------------------------------------------------------------------
--- Saved data, per account. Loot.lua describes "current" and "history".
+-- Saved data, per account. Loot.lua describes a session.
 
 local DEFAULTS = {
     schema = 1,
     settings = { minimap = true, minimapAngle = 225 },
     window = {},
-    current = { e = {} },
-    history = {},
+    sessions = {},               -- oldest first
     errors = {},
 }
 

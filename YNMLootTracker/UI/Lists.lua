@@ -1,4 +1,8 @@
--- The Loot Tracker tab: one list that shows this week, a past week, or all the past weeks.
+-- The Loot Tracker tab: one list with four views.
+--   run     one raid's week: everyone here, or the benched players
+--   player  what someone got in the week's other raids (from a +n)
+--   weeks   every past week's raids
+-- A past raid uses "run" too, read only and with everyone in one list.
 local ADDON, ns = ...
 local L = ns.L
 local UI, Loot = ns.UI, ns.Loot
@@ -6,43 +10,31 @@ local UI, Loot = ns.UI, ns.Loot
 local Lists = {}
 ns.Lists = Lists
 
-local ROW, TOP = 21, 52          -- row height, and where the rows start
-local MAX_ROWS = 22              -- as many as the tallest window fits
-local X_NUM, X_ICON, X_NAME, X_LOOT, X_LAST, X_BTN = 8, 40, 62, 300, 370, 584
+local ROW, TOP = 21, 80          -- row height, and where the rows start
+local MAX_ROWS, MAX_RAIDS = 20, 5
+local X = { num = 8, icon = 40, name = 62, raid = 236, session = 236, week = 306, other = 356, came = 426, last = 506, btn = 678 }
 
 local page
-local view, week = "current", nil    -- "current", "week" (then week is the past week) or "weeks"
-local from = nil                     -- where Back goes from a past week: "current" or "weeks"
-local first = 1                      -- the first row showing
+local at = { view = "run" }      -- { view, key = the run (nil: the raid going on), name = the player }
+local back = {}                  -- where Back goes, latest last
+local first = 1                  -- the first row showing
 
-local function Go(newView, newWeek, back)
-    view, week, from, first = newView, newWeek, back, 1
+local function Go(to, fresh)
+    if fresh then wipe(back) else back[#back + 1] = at end
+    at, first = to, 1
     UI.Refresh()
 end
-function Lists.ShowCurrent() Go("current") end
-function Lists.ShowWeeks() Go("weeks", nil, "current") end
-function Lists.ShowWeek(w, back) Go("week", w, back or "current") end
+function Lists.ShowCurrent() Go({ view = "run" }, true) end
+function Lists.ShowWeeks() Go({ view = "weeks" }) end
+function Lists.ShowRun(key) Go({ view = "run", key = key }) end
+function Lists.ShowElsewhere(run, name) Go({ view = "player", key = run.key, name = name }) end
 
-local function Items()
-    if view == "weeks" then return Loot.History() end
-    if view == "week" then return Loot.Totals(week) end
-    return Loot.Totals(Loot.Current(), ns.Group.people)
+function Lists.Move(by)
+    first = first + by
+    UI.Refresh()
 end
 
-local function FillWeek(r, w)
-    local top = Loot.Totals(w)[1]
-    r.icon:Hide()
-    r.name:SetText(UI.WeekDates(w))
-    r.loot:SetText(tostring(#w.e))
-    r.last:SetText(top and (UI.Name(top.name, top.class) .. " (" .. top.n .. ")") or "")
-end
-
-local function FillPlayer(r, p)
-    UI.SetClassIcon(r.icon, p.class)
-    r.name:SetText(UI.Name(p.name, p.class))
-    r.loot:SetText(p.n > 0 and tostring(p.n) or ns.GREY .. "0|r")
-    r.last:SetText(p.last and UI.Moment(p.last) or "")
-end
+---------------------------------------------------------------------------------------------------
 
 local function BuildRow(parent, i)
     local r = CreateFrame("Frame", nil, parent)
@@ -53,39 +45,47 @@ local function BuildRow(parent, i)
         stripe:SetAllPoints()
         stripe:SetColorTexture(1, 1, 1, 0.04)
     end
-    r.num = UI.Text(r, "", "GameFontDisableSmall", X_NUM, -5, 24, "RIGHT")
-    r.icon = UI.ClassIcon(r, X_ICON, -2, 16)
-    r.name = UI.Text(r, "", "GameFontHighlight", X_NAME, -4, X_LOOT - X_NAME - 6)
-    r.loot = UI.Text(r, "", "GameFontNormal", X_LOOT, -4, 40, "CENTER")
-    r.last = UI.Text(r, "", "GameFontHighlightSmall", X_LAST, -5, X_BTN - X_LAST - 6)
-    r.minus = UI.Button(r, L.MINUS, 38, X_BTN, -1, function() Loot.TakeBack(r.item.name) end, 19)
-    r.plus = UI.Button(r, L.PLUS, 38, X_BTN + 42, -1, function() Loot.Add(r.item.name, r.item.class) end, 19)
-    r.view = UI.Button(r, L.VIEW, 80, X_BTN, -1, function() Lists.ShowWeek(r.item, "weeks") end, 19)
+    r.num = UI.Text(r, "", "GameFontDisableSmall", X.num, -5, 24, "RIGHT")
+    r.icon = UI.ClassIcon(r, X.icon, -2, 16)
+    r.name = UI.Text(r, "", "GameFontHighlight", X.name, -4, X.raid - X.name - 6)
+    r.raid = UI.Text(r, "", "GameFontHighlight", X.raid, -4, X.came - X.raid - 6)
+    r.session = UI.Text(r, "", "GameFontHighlight", X.session, -4, 60, "CENTER")
+    r.week = UI.Text(r, "", "GameFontNormal", X.week, -4, 44, "CENTER")
+    r.other = UI.OtherLink(r, X.other, -2, 60, 17)
+    r.came = UI.Text(r, "", "GameFontHighlightSmall", X.came, -5, 60, "CENTER")
+    r.last = UI.Text(r, "", "GameFontHighlightSmall", X.last, -5, X.btn - X.last - 6)
+    r.minus = UI.Button(r, L.MINUS, 38, X.btn, -1, function() Loot.TakeBack(page.run, r.item.name) end, 19)
+    r.plus = UI.Button(r, L.PLUS, 38, X.btn + 42, -1, function() Loot.Add(page.run, r.item.name, r.item.class) end, 19)
+    r.view = UI.Button(r, L.VIEW, 80, X.btn, -1, function() Lists.ShowRun((r.item.run or r.item).key) end, 19)
     UI.Tip(r.minus, function() return string.format(L.MINUS_TIP, r.item.name) end)
     UI.Tip(r.plus, function() return string.format(L.PLUS_TIP, r.item.name) end)
     return r
 end
 
-local function Fits() return math.min(MAX_ROWS, math.floor((page.h - TOP - 6) / ROW)) end
-
-function Lists.Move(by)
-    first = first + by
-    UI.Refresh()
-end
-
 function Lists.Build(parent)
     page = UI.Box(parent, 0, 0, UI.INNER_W, 100)
-    page.title = UI.Text(page, "", "GameFontNormalLarge", 12, -10, 360)
-    page.back = UI.Button(page, L.BACK, 70, UI.INNER_W - 82, -8, function()
-        if view == "week" and from == "weeks" then Lists.ShowWeeks() else Lists.ShowCurrent() end
+    -- The week's raids along the top: pick one to see its loot.
+    page.raids = {}
+    for i = 1, MAX_RAIDS do
+        local b = UI.Button(page, "", 124, 8 + (i - 1) * 128, -7, function() Go({ view = "run", key = page.raids[i].key }, true) end)
+        page.raids[i] = b
+    end
+    page.back = UI.Button(page, L.BACK, 74, UI.INNER_W - 84, -7, function()
+        at, first = table.remove(back) or { view = "run" }, 1
+        UI.Refresh()
     end)
-    page.shown = UI.Text(page, "", "GameFontDisableSmall", 380, -14, 160, "RIGHT")
-    page.up = UI.Button(page, "^", 22, 546, -8, function() Lists.Move(-Fits()) end)
-    page.down = UI.Button(page, "v", 22, 570, -8, function() Lists.Move(Fits()) end)
-    page.colName = UI.Text(page, "", "GameFontDisableSmall", X_NAME + 4, -36)
-    page.colLoot = UI.Text(page, L.COL_LOOT, "GameFontDisableSmall", X_LOOT + 4, -36, 40, "CENTER")
-    page.colLast = UI.Text(page, "", "GameFontDisableSmall", X_LAST + 4, -36)
-    page.empty = UI.Text(page, "", "GameFontDisable", 20, -80, UI.INNER_W - 40, "CENTER")
+    page.title = UI.Text(page, "", "GameFontNormalLarge", 12, -38, 440)
+    page.bench = UI.Button(page, "", 124, X.came + 4, -35, function() UI.bench = not UI.bench; first = 1; UI.Refresh() end)
+    UI.Tip(page.bench, UI.BenchTip)
+    page.shown = UI.Text(page, "", "GameFontDisableSmall", X.btn - 100, -40, 116, "RIGHT")
+    page.up = UI.Button(page, "^", 22, X.btn + 24, -35, function() Lists.Move(-page.fits) end)
+    page.down = UI.Button(page, "v", 22, X.btn + 50, -35, function() Lists.Move(page.fits) end)
+    page.heads = {}
+    for _, h in ipairs({ { "name" }, { "raid" }, { "session", 60, -5 }, { "week", 44 }, { "other", 70, -5 }, { "came", 60 }, { "last" } }) do
+        local key, w = h[1], h[2]
+        page.heads[key] = UI.Text(page, "", "GameFontDisableSmall", X[key] + 4 + (h[3] or 0), -64, w and w - 2 * (h[3] or 0) or nil, "CENTER")
+    end
+    page.empty = UI.Text(page, "", "GameFontDisable", 20, -120, UI.INNER_W - 40, "CENTER")
     page:EnableMouseWheel(true)
     page:SetScript("OnMouseWheel", function(_, delta) ns.Safe(Lists.Move, delta > 0 and -3 or 3) end)
     page.rows = {}
@@ -93,42 +93,107 @@ function Lists.Build(parent)
     return page
 end
 
-function Lists.Refresh(h)
-    page.h = h
-    page:SetHeight(h)
-    local items, fits = Items(), Fits()
-    first = math.max(1, math.min(first, #items - fits + 1))
-    local last = math.min(#items, first + fits - 1)
+---------------------------------------------------------------------------------------------------
 
-    if view == "weeks" then
-        page.title:SetText(L.PAST_WEEKS)
+local HEADS = {
+    run = { name = L.COL_PLAYER, week = L.COL_WEEK, other = L.COL_OTHER_LONG, came = L.COL_CAME, last = L.COL_LAST },
+    player = { name = L.COL_RAID, last = L.COL_WHEN },
+    weeks = { name = L.COL_WEEK, raid = L.COL_RAID, came = L.COL_LOOT, last = L.COL_TOP },
+}
+
+local function Find(runs, key)
+    for _, run in ipairs(runs) do if run.key == key then return run end end
+end
+
+local function Fill(r, item, current)
+    local v = at.view
+    UI.SetClassIcon(r.icon, v == "run" and item.class or nil)
+    r.raid:SetText(v == "weeks" and item.name or "")
+    r.session:SetText(v == "run" and current and UI.Count(item.session) or "")
+    r.week:SetText(v == "run" and UI.Count(item.week) or "")
+    r.other.Set(page.run, v == "run" and item or nil)
+    if v == "run" then
+        r.name:SetText(UI.Name(item.name, item.class))
+        r.came:SetText(string.format(L.CAME, item.came, item.of))
+        r.last:SetText(item.last and UI.Moment(item.last) or "")
+    elseif v == "player" then
+        r.name:SetText(item.run.name)
+        r.came:SetText("")
+        r.last:SetText(UI.Moment(item.t))
     else
-        local w = view == "week" and week or Loot.Current()
-        local name = view == "week" and UI.WeekDates(w) or L.LIST_CURRENT
-        page.title:SetText(name .. "  " .. ns.GREY .. UI.Pieces(#w.e) .. "|r")
+        local top, class, n = Loot.Top(item)
+        r.name:SetText(UI.WeekDates(item.wk))
+        r.came:SetText(ns.GOLD .. item.n .. "|r")
+        r.last:SetText(UI.Name(top, class) .. " (" .. n .. ")")
     end
-    page.colName:SetText(view == "weeks" and L.COL_WEEK or L.COL_PLAYER)
-    page.colLast:SetText(view == "weeks" and L.COL_TOP or L.COL_LAST)
-    page.back:SetShown(view ~= "current")
-    page.empty:SetText(#items > 0 and "" or (view == "weeks" and L.HISTORY_EMPTY or L.LIST_EMPTY))
-    local scroll = #items > fits
+    r.view:SetShown(v ~= "run")
+    r.plus:SetShown(v == "run" and current)
+    r.minus:SetShown(v == "run" and current)
+    r.minus:SetEnabled(v == "run" and item.week > 0)
+end
+
+function Lists.Refresh(h, runs, now)
+    page:SetHeight(h)
+    page.fits = math.min(MAX_ROWS, math.floor((h - TOP - 6) / ROW))
+    local run = at.key and Find(runs, at.key) or nil
+    if at.view == "player" and not run then at = { view = "run" } end
+    if at.view == "run" and not run then run = now end
+    page.run = run
+    local current = run == nil or run.wk == Loot.Week()      -- this week: counts can still change
+
+    local items, title, empty, benched
+    if at.view == "weeks" then
+        items, title, empty = Loot.Past(runs), L.PAST_WEEKS, L.HISTORY_EMPTY
+    elseif at.view == "player" then
+        items, title, empty = Loot.Elsewhere(runs, run, at.name), string.format(L.OTHER_TITLE, at.name), ""
+    else
+        local main, bench = Loot.Rows(runs, run, UI.Here(run, now))
+        if current then
+            benched = #bench
+            items, empty = UI.bench and bench or main, UI.bench and L.BENCH_EMPTY or L.LIST_EMPTY
+        else
+            -- A past raid: everyone who was in it, in one list.
+            for _, p in ipairs(bench) do main[#main + 1] = p end
+            items, empty = Loot.Rows(runs, run, main), ""
+        end
+        title = run and (run.name .. (UI.bench and benched and ": " .. L.BENCHED_TITLE or "") .. "  " .. ns.GREY
+            .. (current and "" or UI.WeekDates(run.wk) .. ", ") .. UI.Pieces(run.n) .. ", "
+            .. (#run.s == 1 and L.SESSION or string.format(L.SESSIONS, #run.s)) .. "|r") or L.NO_RUN
+    end
+    page.title:SetText(title)
+    page.empty:SetText(#items == 0 and empty or "")
+    page.back:SetShown(#back > 0)
+    page.bench:SetShown(benched ~= nil and run ~= nil)
+    page.bench:SetText(UI.bench and L.BENCH_BACK or string.format(L.BENCHED, benched or 0))
+
+    for key, fs in pairs(page.heads) do fs:SetText(HEADS[at.view][key] or "") end
+    if at.view == "run" and current and run then
+        page.heads.session:SetText(run.live and L.COL_SESSION or L.COL_LAST_SESSION)
+    end
+    local week = Loot.ThisWeek(runs)
+    for i, b in ipairs(page.raids) do
+        local w = week[i]
+        b:SetShown(w ~= nil)
+        if w then
+            b.key = w.key
+            b:SetText(w.name)
+            if run and w.key == run.key and at.view == "run" then b:LockHighlight() else b:UnlockHighlight() end
+        end
+    end
+
+    first = math.max(1, math.min(first, #items - page.fits + 1))
+    local last, scroll = math.min(#items, first + page.fits - 1), #items > page.fits
     page.shown:SetShown(scroll); page.up:SetShown(scroll); page.down:SetShown(scroll)
     page.shown:SetText(string.format(L.SHOWN, first, last, #items))
     page.up:SetEnabled(first > 1)
     page.down:SetEnabled(last < #items)
-
     for i, r in ipairs(page.rows) do
-        local at = first + i - 1
-        local item = i <= fits and items[at] or nil
+        local item = i <= page.fits and items[first + i - 1] or nil
         r:SetShown(item ~= nil)
         if item then
             r.item = item
-            r.num:SetText(tostring(at))
-            if view == "weeks" then FillWeek(r, item) else FillPlayer(r, item) end
-            r.view:SetShown(view == "weeks")
-            r.plus:SetShown(view == "current")
-            r.minus:SetShown(view == "current")
-            r.minus:SetEnabled(view == "current" and item.n > 0)
+            r.num:SetText(tostring(first + i - 1))
+            Fill(r, item, current and run ~= nil)
         end
     end
 end

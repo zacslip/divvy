@@ -1,84 +1,240 @@
 -- The loot count. One +1 = one piece of loot, whatever the item is. Only a click adds or removes one.
 --
--- A week is { start = when it began, stop = when it was reset, e = { entry, ... } }, and an entry is
--- { w = "First Surname", c = class, t = when }, oldest first. Totals are always counted from the
--- entries. db.current is the week being counted; db.history holds the past ones, newest first.
+-- A session is one raid's raiding in one go (Session.lua starts and extends them):
+--   { r = the raid's name, at = start, lt = last there, me = my character, b = true once a boss was
+--     pulled, li = the raid lockout's ID once the game gives it,
+--     p = { ["First Surname"] = class } everyone who was in it,
+--     e = { { w = "First Surname", c = class, t = when }, ... } the loot, oldest first }
+-- A run is one raid lockout: that raid's sessions in one of the game's reset weeks. Each run has its own
+-- count, and a new week starts at zero by itself: nothing is ever reset or moved, only counted.
 local ADDON, ns = ...
 
 local Loot = {}
 ns.Loot = Loot
 
-Loot.KEEP = 104                  -- past weeks kept (two years of weekly resets)
+local DAY, WEEK = 86400, 7 * 86400
+Loot.GAP = 4 * 3600              -- a session goes on while the last news of it is this recent
+Loot.KEEP = 104                  -- weeks kept
 
 -- The saved data, or the test raid's own data (Dev.lua), which is never saved.
-local function DB() return ns.testDB or ns.db end
+function Loot.Sessions() return (ns.testDB or ns.db).sessions end
 
-function Loot.Current() return DB().current end
-function Loot.History() return DB().history end
+---------------------------------------------------------------------------------------------------
+-- Weeks follow the game's weekly reset, so a raid the day before it counts with that week.
 
-function Loot.Add(name, class)
-    if type(name) ~= "string" or name == "" then return end
-    local week, now = Loot.Current(), GetServerTime()
-    week.start = week.start or now
-    week.e[#week.e + 1] = { w = name, c = class, t = now }
-    ns.Fire("LOOT")
+-- Where in the week the reset falls: from the game, else as last read, else Monday 00:00 UTC.
+local readAt
+local function Phase()
+    local now = GetServerTime()
+    if not readAt or math.abs(now - readAt) >= 60 then
+        readAt = now
+        local f = C_DateAndTime and C_DateAndTime.GetSecondsUntilWeeklyReset
+        local s = f and ns.Public(f(), "number")
+        -- Whole minutes, so the second the game reports never moves a week.
+        if s and s > 0 and s <= WEEK then ns.db.phase = math.floor(((now + s) % WEEK) / 60 + 0.5) * 60 % WEEK end
+    end
+    return ns.db.phase or 4 * DAY
+end
+function Loot.Week(at) return math.floor(((at or GetServerTime()) - Phase()) / WEEK) end
+function Loot.WeekStart(w) return w * WEEK + Phase() end
+
+---------------------------------------------------------------------------------------------------
+-- Sessions and runs
+
+-- The session going on now, or nil.
+function Loot.Live()
+    local now, best = GetServerTime(), nil
+    for _, s in ipairs(Loot.Sessions()) do
+        if now - s.lt <= Loot.GAP and (not best or s.lt >= best.lt) then best = s end
+    end
+    return best and Loot.Week(best.at) == Loot.Week(now) and best or nil
 end
 
--- Take back someone's latest +1. Returns false when they have none.
-function Loot.TakeBack(name)
-    local e = Loot.Current().e
-    for i = #e, 1, -1 do
-        if e[i].w == name then
-            table.remove(e, i)
-            ns.Fire("LOOT")
-            return true
+-- A session with no boss pulled and no loot (someone zoned in for a look) only counts while it's live.
+local function Counts(s, live) return s.b or #s.e > 0 or s == live end
+
+local function Shared(s, run)
+    local n, of = 0, 0
+    for name in pairs(s.p) do
+        of = of + 1
+        for _, x in ipairs(run.s) do
+            if x.p[name] then n = n + 1 break end
         end
     end
-    return false
+    return n, of
 end
 
--- { name, class, n, last } for everyone with loot in the week, plus everyone in people (the raid) even
--- with none: most loot first, then by name.
-function Loot.Totals(week, people)
-    local by, list = {}, {}
-    local function Row(name, class)
-        local r = by[name]
-        if not r then
-            r = { name = name, n = 0 }
-            by[name], list[#list + 1] = r, r
+-- Every run, the latest first: { key, raid, wk, li, s = { sessions, oldest first }, n = pieces, lt }.
+-- Sessions with the same lockout ID are one run, whoever was there. The game only gives the ID after the
+-- first boss dies, so until then a session joins that week's run of the same raid with the most of the
+-- same people, at least half (line-ups change between sessions; two groups on two lockouts don't mix).
+function Loot.Runs()
+    local live, runs, byKey, rest = Loot.Live(), {}, {}, {}
+    local function New(s, li)
+        local run = { raid = s.r, wk = Loot.Week(s.at), li = li, s = { s } }
+        runs[#runs + 1] = run
+        return run
+    end
+    for _, s in ipairs(Loot.Sessions()) do
+        if Counts(s, live) then
+            if s.li then
+                local key = Loot.Week(s.at) .. "|" .. s.r .. "|" .. s.li
+                if byKey[key] then table.insert(byKey[key].s, s) else byKey[key] = New(s, s.li) end
+            else
+                rest[#rest + 1] = s
+            end
         end
-        r.class = class or r.class
-        return r
     end
-    for _, x in ipairs(week.e) do
-        local r = Row(x.w, x.c)
-        r.n, r.last = r.n + 1, x.t
+    for _, s in ipairs(rest) do
+        local wk, best, most = Loot.Week(s.at), nil, -1
+        for _, run in ipairs(runs) do
+            if run.wk == wk and run.raid == s.r then
+                local n, of = Shared(s, run)
+                if n * 2 >= of and n > most then best, most = run, n end
+            end
+        end
+        if best then table.insert(best.s, s) else New(s) end
     end
-    for _, p in ipairs(people or {}) do Row(p.name, p.class) end
-    table.sort(list, function(a, b)
-        if a.n ~= b.n then return a.n > b.n end
-        return a.name < b.name
+    local seen = {}
+    for _, run in ipairs(runs) do
+        table.sort(run.s, function(a, b) return a.at < b.at end)
+        run.n, run.lt = 0, 0
+        for _, s in ipairs(run.s) do
+            run.n, run.lt = run.n + #s.e, math.max(run.lt, s.lt)
+            if s == live then run.live = true end
+        end
+        run.key = run.wk .. "|" .. run.raid .. "|" .. run.s[1].at
+    end
+    -- Two groups through the same raid in one week: the second is "Barrow Deeps (2)".
+    table.sort(runs, function(a, b) return a.s[1].at < b.s[1].at end)
+    for _, run in ipairs(runs) do
+        local k = run.wk .. "|" .. run.raid
+        seen[k] = (seen[k] or 0) + 1
+        run.name = seen[k] > 1 and (run.raid .. " (" .. seen[k] .. ")") or run.raid
+    end
+    table.sort(runs, function(a, b)
+        if a.lt ~= b.lt then return a.lt > b.lt end
+        return a.key > b.key
     end)
-    return list
+    return runs
 end
 
--- Each player's count this week: { [name] = n }.
-function Loot.Counts()
-    local out = {}
-    for _, x in ipairs(Loot.Current().e) do out[x.w] = (out[x.w] or 0) + 1 end
+-- This week's runs, latest first; and past weeks' runs that had loot.
+function Loot.ThisWeek(runs)
+    local out, wk = {}, Loot.Week()
+    for _, run in ipairs(runs) do if run.wk == wk then out[#out + 1] = run end end
+    return out
+end
+function Loot.Past(runs)
+    local out, wk = {}, Loot.Week()
+    for _, run in ipairs(runs) do if run.wk < wk and run.n > 0 then out[#out + 1] = run end end
     return out
 end
 
-function Loot.CanReset() return #Loot.Current().e > 0 end
+---------------------------------------------------------------------------------------------------
+-- Counting
 
--- Put this week in the history and start everyone at zero. A week with no loot isn't kept.
-function Loot.Reset()
-    if not Loot.CanReset() then return false end
-    local db, now = DB(), GetServerTime()
-    db.current.stop = now
-    table.insert(db.history, 1, db.current)
-    while #db.history > Loot.KEEP do table.remove(db.history) end
-    db.current = { start = now, e = {} }
+-- Everyone in the run, in two lists: who's here and who's benched (raided this lockout, not here now).
+-- here = the raid group as it is ({ name, class }), or nil for whoever was in the latest session.
+-- Each: { name, class, week, session = in the latest session, other = from other raids that week,
+-- came = sessions they were in, of = sessions, last = their last piece }. Most loot first, then by name.
+function Loot.Rows(runs, run, here)
+    local by, main, bench = {}, {}, {}
+    local function Row(name, class)
+        local r = by[name]
+        if not r then
+            r = { name = name, week = 0, session = 0, other = 0, came = 0, of = run and #run.s or 0 }
+            by[name] = r
+        end
+        if class and class ~= "" then r.class = class end
+        return r
+    end
+    local latest = run and run.s[#run.s]
+    for _, s in ipairs(run and run.s or {}) do
+        for name, class in pairs(s.p) do
+            local r = Row(name, class)
+            r.came = r.came + 1
+            if s == latest and not here then r.here = true end
+        end
+        for _, x in ipairs(s.e) do
+            local r = Row(x.w, x.c)
+            r.week, r.last = r.week + 1, math.max(r.last or 0, x.t)
+            if s == latest then r.session = r.session + 1 end
+        end
+    end
+    for _, p in ipairs(here or {}) do Row(p.name, p.class).here = true end
+    for _, other in ipairs(runs) do
+        if run and other.key ~= run.key and other.wk == run.wk then
+            for _, s in ipairs(other.s) do
+                for _, x in ipairs(s.e) do
+                    if by[x.w] then by[x.w].other = by[x.w].other + 1 end
+                end
+            end
+        end
+    end
+    for _, r in pairs(by) do
+        if r.here then main[#main + 1] = r else bench[#bench + 1] = r end
+    end
+    local function Order(a, b)
+        if a.week ~= b.week then return a.week > b.week end
+        return a.name < b.name
+    end
+    table.sort(main, Order)
+    table.sort(bench, Order)
+    return main, bench
+end
+
+-- What someone got in the other raids of run's week: { { run, t }, ... }, latest first.
+function Loot.Elsewhere(runs, run, name)
+    local out = {}
+    for _, other in ipairs(runs) do
+        if other.key ~= run.key and other.wk == run.wk then
+            for _, s in ipairs(other.s) do
+                for _, x in ipairs(s.e) do
+                    if x.w == name then out[#out + 1] = { run = other, t = x.t } end
+                end
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.t > b.t end)
+    return out
+end
+
+-- The player with the most loot in a run: name, class, count.
+function Loot.Top(run)
+    local n, class, best = {}, {}, nil
+    for _, s in ipairs(run.s) do
+        for _, x in ipairs(s.e) do
+            n[x.w], class[x.w] = (n[x.w] or 0) + 1, x.c
+        end
+    end
+    for name, c in pairs(n) do
+        if not best or c > n[best] or (c == n[best] and name < best) then best = name end
+    end
+    return best, class[best], n[best]
+end
+
+---------------------------------------------------------------------------------------------------
+-- The clicks
+
+-- +1 goes to the run's latest session: the one going on now, when it's live.
+function Loot.Add(run, name, class)
+    local s = run.s[#run.s]
+    s.e[#s.e + 1] = { w = name, c = class, t = GetServerTime() }
     ns.Fire("LOOT")
-    return true
+end
+
+-- Take back someone's latest +1 in the run. Returns false when they have none.
+function Loot.TakeBack(run, name)
+    for k = #run.s, 1, -1 do
+        local e = run.s[k].e
+        for i = #e, 1, -1 do
+            if e[i].w == name then
+                table.remove(e, i)
+                ns.Fire("LOOT")
+                return true
+            end
+        end
+    end
+    return false
 end

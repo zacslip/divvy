@@ -6,16 +6,21 @@ Open it with **/ynmloot** or the minimap button.
 
 **Roster**
 - Everyone in your raid, by group, straight from the game's own raid screen. Works for 20 and 40 players.
-- Click **+1** next to a name when they get a piece of loot. One click is one piece, whatever the item is.
-- This week's totals sit right beside the groups, most loot first.
+- Once you're inside the raid, click **+1** next to a name when they get a piece of loot. One click is one piece, whatever the item is.
+- The totals sit right beside the groups, most loot first: **Week** for this raid lockout, **Session** for the raiding you're doing now.
+
+**More than one raid a week**
+- Each raid has its own count. A small **+n** beside a name is loot from the week's other raids: click it to see which ones.
+
+**Different people each session**
+- **Benched** shows who was in this raid earlier this week but isn't here now, with their loot.
 
 **Loot Tracker**
-- The full list, with when each player last got something. People who left the raid stay on it.
+- The full list for each of the week's raids, with sessions attended and when each player last got something.
 - Clicked the wrong name? **-1** takes it off.
 
-**Reset and history**
-- **Reset Week** saves the week's totals and starts everyone at zero. It takes two clicks, and never happens by itself.
-- Every past week stays in **History**.
+**History**
+- The count starts again by itself at the game's weekly reset. Every past week stays in **History**.
 
 The totals are saved on your own PC. The addon sends nothing to other players and posts nothing in chat.
 

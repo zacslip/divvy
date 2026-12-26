@@ -94,14 +94,14 @@ function UI.Name(name, class, online)
     return string.format("|cff%02x%02x%02x%s|r", c.r * 255, c.g * 255, c.b * 255, name)
 end
 
--- "5 Jan", and "5 Jan 2026 8:41 pm" for a moment. Server times, shown in local time.
+-- "5 Jan", "8:41 pm", and "Mon 5 Jan, 8:41 pm". Server times, shown in local time.
 function UI.Day(t) return (date("%d %b", t):gsub("^0", "")) end
-function UI.Moment(t)
-    local clock = date("%I:%M %p", t):gsub("^0", ""):lower()
-    return date("%a", t) .. " " .. UI.Day(t) .. ", " .. clock
+function UI.Clock(t) return (date("%I:%M %p", t):gsub("^0", ""):lower()) end
+function UI.Moment(t) return date("%a", t) .. " " .. UI.Day(t) .. ", " .. UI.Clock(t) end
+-- A reset week's first and last day. (The last day is the one it's 12 hours before the reset.)
+function UI.WeekDates(w)
+    return UI.Day(ns.Loot.WeekStart(w)) .. " - " .. UI.Day(ns.Loot.WeekStart(w + 1) - 12 * 3600)
 end
-function UI.WeekDates(week)
-    if not week.stop then return week.start and string.format(L.SINCE, UI.Day(week.start)) or L.NO_LOOT end
-    return UI.Day(week.start) .. " - " .. UI.Day(week.stop)
-end
+-- A count, with zeros faded.
+function UI.Count(n) return n > 0 and tostring(n) or ns.GREY .. "0|r" end
 function UI.Pieces(n) return n == 1 and L.PIECE or string.format(L.PIECES, n) end

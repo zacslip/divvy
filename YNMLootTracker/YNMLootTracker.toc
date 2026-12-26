@@ -13,6 +13,7 @@ Core.lua
 Names.lua
 Loot.lua
 Group.lua
+Session.lua
 #@do-not-package@
 Dev.lua
 #@end-do-not-package@

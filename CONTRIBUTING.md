@@ -19,8 +19,9 @@ The CurseForge build leaves them out (`Dev.lua`).
 | `Strings.lua` | Every piece of text the player reads. |
 | `Core.lua` | Saved data, events, the error catcher, `/ynmloot`. |
 | `Names.lua` | One name per player ("First Surname"), however the game writes it. |
-| `Loot.lua` | The count: +1, -1, totals, reset, history. |
+| `Loot.lua` | The count: weeks, sessions, each raid's run, +1 and -1. |
 | `Group.lua` | Who's in the raid and in which group. |
+| `Session.lua` | Notices raiding: starts and extends sessions, reads the lockout ID. |
 | `UI/` | The window (`Window.lua`), the Loot Tracker tab (`Lists.lua`), the minimap button. |
 | `Dev.lua` | The test raids. |
 

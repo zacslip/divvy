@@ -5,7 +5,8 @@
 First version.
 
 - Roster: everyone in the raid by group, straight from the game's raid screen, with a +1 button next to each name. Shows four groups for a 20-player raid and eight for a bigger one.
-- Current Loot Totals beside the roster, most loot first.
-- Loot Tracker tab: the full list with each player's last piece of loot, and a -1 for a wrong click. People who left the raid stay on it.
-- Reset Week: saves the week's totals in History and starts everyone at zero. Takes two clicks.
-- History: every past week's totals.
+- Two counts for everyone: this week's (up to the game's weekly reset) and this session's (the raiding you're doing now).
+- Each raid has its own count. A small +n beside a name is loot from the week's other raids; click it to see which.
+- Benched: people who were in this raid earlier this week but aren't here now, with their loot, behind a button.
+- Loot Tracker tab: a button for each of the week's raids, the full list with sessions attended and each player's last piece of loot, and a -1 for a wrong click.
+- The week starts again by itself at the weekly reset, and every past week's raids stay in History.

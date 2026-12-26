@@ -382,6 +382,21 @@ function InCombatLockdown() return FAKE.combat end
 MEMORY_UPDATES = 0
 function UpdateAddOnMemoryUsage() MEMORY_UPDATES = MEMORY_UPDATES + 1 end
 function GetAddOnMemoryUsage(name) return FAKE.memoryKB or 1234 end
+-- Inside a raid: FAKE.inside = { name, instance ID }. Saved raids: FAKE.saved = { { name, lockout ID, instance ID } }.
+function GetInstanceInfo()
+    if FAKE.inside then return FAKE.inside[1], "raid", 9, "20 Player", 20, 0, false, FAKE.inside[2], 20 end
+    return "Kalimdor", "none", 0, "", 0, 0, false, 1, 0
+end
+FAKE.saved, RAID_INFO_ASKS = {}, 0
+function RequestRaidInfo() RAID_INFO_ASKS = RAID_INFO_ASKS + 1 end
+function GetNumSavedInstances() return #FAKE.saved end
+function GetSavedInstanceInfo(i)
+    local s = FAKE.saved[i]
+    if s then return s[1], s[2], 1000, 9, true, false, 0, true, 20, "20 Player", 13, 1, false, s[3] end
+end
+-- The weekly reset: every 7 days from FAKE.resetAt.
+FAKE.resetAt = math.floor(SERVER_EPOCH / 3600 + 48) * 3600
+C_DateAndTime = { GetSecondsUntilWeeklyReset = function() return (FAKE.resetAt - GetServerTime() - 1) % 604800 + 1 end }
 function IsInInstance() if FAKE.instance then return true, "party" end return false, "none" end
 function IsInGroup() return (FAKE.group or 0) > 0 end
 function IsInRaid() return FAKE.raid or false end

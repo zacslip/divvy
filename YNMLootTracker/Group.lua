@@ -10,6 +10,7 @@ ns.Group = Group
 
 Group.people = {}                -- { name, class, group = 1-8, online }, by group
 Group.unread = false             -- true while nobody could be read yet
+Group.raid = false               -- a raid group (not a party)
 
 local RETRY, RETRY_MAX = 3, 10   -- seconds between tries while names are still loading, and how many
 
@@ -38,6 +39,7 @@ local function Read()
     end
     local raid, group, n = Public(IsInRaid(), "boolean"), Public(IsInGroup(), "boolean"), Public(GetNumGroupMembers(), "number")
     if raid == nil or group == nil or n == nil then return list, false, false end    -- the game won't say
+    Group.raid = raid
     if raid then
         for i = 1, n do
             local name, _, sub, _, _, file, _, online = GetRaidRosterInfo(i)
@@ -58,7 +60,7 @@ local tries, timer = 0, nil
 
 function Group.Scan()
     if ns.testPeople then
-        Group.people, Group.unread = ns.testPeople, false
+        Group.people, Group.unread, Group.raid = ns.testPeople, false, true
         ns.Fire("GROUP")
         return
     end

@@ -68,3 +68,13 @@ function Names.Of(unit, rosterName, class)
     if g then return g end
     return first, true
 end
+
+-- My own character's name (nil until the game gives all of it).
+local me
+function Names.Me()
+    if not me then
+        local name, partial = Names.Of("player")
+        if not partial then me = name end
+    end
+    return me
+end

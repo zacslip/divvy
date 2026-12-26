@@ -1,16 +1,34 @@
 -- Test raids, for trying the addon alone. Only in a copy installed from source: the CurseForge build
 -- leaves this whole file out (.toc and .pkgmeta).
 --
--- Three buttons above the window put a made-up raid of 20 or 40 on it. It has its own loot and history,
--- kept in memory only, so nothing clicked in a test raid touches the real totals.
+-- Three buttons under the window put a made-up raid of 20 or 40 on it, in its second session of the week
+-- with a changed line-up, two other raids this week, and past weeks. It has its own data, kept in memory
+-- only, so nothing clicked in a test raid touches the real counts.
 local ADDON, ns = ...
 
 local FIRST = { "Bluey", "Shazza", "Dazza", "Kylie", "Bazza", "Tilly", "Wazza", "Nikki", "Jacko", "Mel" }
-local LAST = { "Quokka", "Wombat", "Bilby", "Numbat" }
+local LAST = { "Quokka", "Wombat", "Bilby", "Numbat", "Dingo" }
 local CLASSES = { "WARRIOR", "PRIEST", "MAGE", "ROGUE", "HUNTER", "SHAMAN", "DRUID", "WARLOCK", "PALADIN" }
 
 local Dev = {}
 ns.Dev = Dev
+
+local function Person(i)
+    return FIRST[(i - 1) % #FIRST + 1] .. " " .. LAST[math.floor((i - 1) / #FIRST) + 1], CLASSES[(i - 1) % #CLASSES + 1]
+end
+
+-- A session with people from..to, and a few pieces of loot spread over them (more with a bigger step).
+local function Make(raid, li, at, lt, from, to, step)
+    local s = { r = raid, li = li, at = at, lt = lt, b = true, p = {}, e = {} }
+    for i = from, to do
+        local name, class = Person(i)
+        s.p[name] = class
+        if (i * step) % 5 < 2 then
+            s.e[#s.e + 1] = { w = name, c = class, t = at + math.floor((lt - at) * (i - from + 1) / (to - from + 2)) }
+        end
+    end
+    return s
+end
 
 function Dev.TestRaid(size)
     if not size then
@@ -18,34 +36,28 @@ function Dev.TestRaid(size)
     else
         local people = {}
         for i = 1, size do
-            people[i] = {
-                name = FIRST[(i - 1) % #FIRST + 1] .. " " .. LAST[math.floor((i - 1) / #FIRST) + 1],
-                class = CLASSES[(i - 1) % #CLASSES + 1],
-                group = math.floor((i - 1) / 5) + 1,
-                online = i ~= 7,
-            }
+            local name, class = Person(i)
+            people[i] = { name = name, class = class, group = math.floor((i - 1) / 5) + 1, online = i ~= 7 }
         end
-        local now, day = GetServerTime(), 86400
-        local db = { current = { start = now - 4 * day, e = {} }, history = {} }
-        local function Fill(week, from, step)
-            for i = 1, size do
-                for k = 1, (i * step) % 4 do
-                    week.e[#week.e + 1] = { w = people[i].name, c = people[i].class, t = from + k * 1800 + i * 60 }
-                end
+        local now, hour, week = GetServerTime(), 3600, 7 * 86400
+        -- Earlier this week, however soon after the reset it is now.
+        local open = math.min(now - ns.Loot.WeekStart(ns.Loot.Week()), 3 * 86400)
+        local function Ago(part) return now - math.floor(open * part) end
+        local list = {}
+        for w = 5, 1, -1 do
+            list[#list + 1] = Make("Hyjal Summit", 100 + w, now - w * week - 3 * hour, now - w * week, 1, size, w + 1)
+            if w % 2 == 1 then
+                list[#list + 1] = Make("Onyxia's Lair", 200 + w, now - w * week - 6 * hour, now - w * week - 5 * hour, 1, size, w + 2)
             end
-            table.sort(week.e, function(a, b) return a.t < b.t end)
         end
-        Fill(db.current, now - day, 3)
-        for w = 1, 5 do
-            local stop = now - (4 + (w - 1) * 7) * day
-            db.history[w] = { start = stop - 7 * day, stop = stop, e = {} }
-            Fill(db.history[w], stop - 3 * day, 2 * w + 3)
-        end
-        ns.testPeople, ns.testDB = people, db
+        list[#list + 1] = Make("Barrow Deeps", 300, Ago(0.95), Ago(0.9), 1, 10, 3)
+        list[#list + 1] = Make("Onyxia's Lair", 200, Ago(0.85), Ago(0.8), 3, size, 2)
+        list[#list + 1] = Make("Hyjal Summit", 100, Ago(0.7), Ago(0.6), 4, size + 3, 3)
+        list[#list + 1] = Make("Hyjal Summit", 100, now - math.min(2 * hour, math.floor(open * 0.3)), now, 1, size, 4)
+        ns.testPeople, ns.testDB = people, { sessions = list }
     end
     ns.Group.people = {}
     ns.Group.Scan()
-    ns.Fire("LOOT")
 end
 
 function Dev.Build(frame)
@@ -54,7 +66,7 @@ function Dev.Build(frame)
     local function Add(label, w, size)
         local b = UI.Button(frame, label, w, 0, 0, function() Dev.TestRaid(size) end)
         b:ClearAllPoints()
-        b:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", x, 2)
+        b:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", x, -2)
         x = x + w + 4
     end
     Add("Test raid: 20", 110, 20)
