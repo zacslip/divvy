@@ -198,26 +198,26 @@ local function Totals()
 end
 
 local function FillTotals(runs, run, h)
-    local t, list = page.totals, {}
+    local t, had = page.totals, {}
     for _, r in ipairs(Loot.Table(runs).rows) do
         if r.total > 0 then
             r.here = select(2, Loot.Of(run, r.name))
-            list[#list + 1] = r
+            had[#had + 1] = r
         end
     end
-    table.sort(list, function(a, b)
+    table.sort(had, function(a, b)
         if a.total ~= b.total then return a.total > b.total end
         if a.here ~= b.here then return a.here > b.here end
         return a.name < b.name
     end)
     t:SetHeight(h)
-    t.empty:SetShown(#list == 0)
+    t.empty:SetShown(#had == 0)
     local fits = math.min(TOTAL_ROWS, math.floor((h - TOTAL_TOP - 4) / TOTAL_ROW))
-    local more = #list > fits
+    local more = #had > fits
     if more then fits = fits - 1 end                 -- the last line says how many there are
-    totalFirst = math.max(1, math.min(totalFirst, #list - fits + 1))
+    totalFirst = math.max(1, math.min(totalFirst, #had - fits + 1))
     for i, r in ipairs(t.rows) do
-        local p = i <= fits and list[totalFirst + i - 1] or nil
+        local p = i <= fits and had[totalFirst + i - 1] or nil
         r:SetShown(p ~= nil)
         if p then
             r.who = p.name
@@ -227,7 +227,7 @@ local function FillTotals(runs, run, h)
             r.week:SetText(p.total)
         end
     end
-    t.shown:SetText(more and string.format(L.DROPS_MORE, totalFirst, totalFirst + fits - 1, #list) or "")
+    t.shown:SetText(more and string.format(L.DROPS_MORE, totalFirst, totalFirst + fits - 1, #had) or "")
     t.shown:ClearAllPoints()
     t.shown:SetPoint("TOPLEFT", 10, -TOTAL_TOP - fits * TOTAL_ROW - 3)
 end
