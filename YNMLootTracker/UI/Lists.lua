@@ -11,7 +11,7 @@ local Lists = {}
 ns.Lists = Lists
 
 local ROW, TOP = 21, 80          -- row height, and where the rows start
-local MAX_ROWS, MAX_RAIDS = 20, 5
+local MAX_ROWS, MAX_RAIDS = 20, 6
 local X = { num = 8, icon = 40, name = 62, raid = 236, session = 236, week = 306, other = 356, came = 426, last = 506, btn = 678 }
 
 local page
@@ -67,7 +67,7 @@ function Lists.Build(parent)
     -- The week's raids along the top: pick one to see its loot.
     page.raids = {}
     for i = 1, MAX_RAIDS do
-        local b = UI.Button(page, "", 124, 8 + (i - 1) * 128, -7, function() Go({ view = "run", key = page.raids[i].key }, true) end)
+        local b = UI.Button(page, "", 108, 8 + (i - 1) * 112, -7, function() Go({ view = "run", key = page.raids[i].key }, true) end)
         page.raids[i] = b
     end
     page.back = UI.Button(page, L.BACK, 74, UI.INNER_W - 84, -7, function()

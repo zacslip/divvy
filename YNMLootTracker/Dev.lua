@@ -2,7 +2,7 @@
 -- leaves this whole file out (.toc and .pkgmeta).
 --
 -- Three buttons under the window put a made-up raid of 20 or 40 on it, in its second session of the week
--- with a changed line-up, two other raids this week, and past weeks. It has its own data, kept in memory
+-- with a changed line-up, two raids other officers ran this week, and past weeks. It has its own data, kept in memory
 -- only, so nothing clicked in a test raid touches the real counts.
 local ADDON, ns = ...
 
@@ -18,13 +18,13 @@ local function Person(i)
 end
 
 -- A session with people from..to, and a few pieces of loot spread over them (more with a bigger step).
-local function Make(raid, li, at, lt, from, to, step)
-    local s = { r = raid, li = li, at = at, lt = lt, b = true, p = {}, e = {} }
+local function Make(raid, li, at, lt, from, to, step, other)
+    local s = { id = ns.Loot.NewId(), mine = not other, r = raid, li = li, at = at, lt = lt, b = true, p = {}, e = {} }
     for i = from, to do
         local name, class = Person(i)
         s.p[name] = class
         if (i * step) % 5 < 2 then
-            s.e[#s.e + 1] = { w = name, c = class, t = at + math.floor((lt - at) * (i - from + 1) / (to - from + 2)) }
+            s.e[#s.e + 1] = { k = ns.Loot.NewId(), w = name, c = class, t = at + math.floor((lt - at) * (i - from + 1) / (to - from + 2)) }
         end
     end
     return s
@@ -50,8 +50,8 @@ function Dev.TestRaid(size)
                 list[#list + 1] = Make("Onyxia's Lair", 200 + w, now - w * week - 6 * hour, now - w * week - 5 * hour, 1, size, w + 2)
             end
         end
-        list[#list + 1] = Make("Barrow Deeps", 300, Ago(0.95), Ago(0.9), 1, 10, 3)
-        list[#list + 1] = Make("Onyxia's Lair", 200, Ago(0.85), Ago(0.8), 3, size, 2)
+        list[#list + 1] = Make("Barrow Deeps", 300, Ago(0.95), Ago(0.9), 1, 10, 3, true)
+        list[#list + 1] = Make("Onyxia's Lair", 200, Ago(0.85), Ago(0.8), 3, size, 2, true)
         list[#list + 1] = Make("Hyjal Summit", 100, Ago(0.7), Ago(0.6), 4, size + 3, 3)
         list[#list + 1] = Make("Hyjal Summit", 100, now - math.min(2 * hour, math.floor(open * 0.3)), now, 1, size, 4)
         ns.testPeople, ns.testDB = people, { sessions = list }

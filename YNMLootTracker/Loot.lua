@@ -1,10 +1,12 @@
 -- The loot count. One +1 = one piece of loot, whatever the item is. Only a click adds or removes one.
 --
 -- A session is one raid's raiding in one go (Session.lua starts and extends them):
---   { r = the raid's name, at = start, lt = last there, me = my character, b = true once a boss was
---     pulled, li = the raid lockout's ID once the game gives it,
+--   { id, r = the raid's name, at = start, lt = last there, b = true once a boss was pulled,
+--     li = the raid lockout's ID once the game gives it, g = the guild it was counted in,
+--     mine = true when I was there (else it came from another officer, Share.lua), me = my character,
 --     p = { ["First Surname"] = class } everyone who was in it,
---     e = { { w = "First Surname", c = class, t = when }, ... } the loot, oldest first }
+--     e = { { k = ID, w = "First Surname", c = class, t = when, by = who clicked, d = true once taken
+--             back }, ... } the loot, oldest first }
 -- A run is one raid lockout: that raid's sessions in one of the game's reset weeks. Each run has its own
 -- count, and a new week starts at zero by itself: nothing is ever reset or moved, only counted.
 local ADDON, ns = ...
@@ -15,6 +17,9 @@ ns.Loot = Loot
 local DAY, WEEK = 86400, 7 * 86400
 Loot.GAP = 4 * 3600              -- a session goes on while the last news of it is this recent
 Loot.KEEP = 104                  -- weeks kept
+
+-- An ID nobody else's addon will make: the time and a random number.
+function Loot.NewId() return GetServerTime() .. "-" .. math.random(1, 99999999) end
 
 -- The saved data, or the test raid's own data (Dev.lua), which is never saved.
 function Loot.Sessions() return (ns.testDB or ns.db).sessions end
@@ -41,11 +46,11 @@ function Loot.WeekStart(w) return w * WEEK + Phase() end
 ---------------------------------------------------------------------------------------------------
 -- Sessions and runs
 
--- The session going on now, or nil.
+-- My session going on now, or nil. (Another officer's raid is never "now" for me.)
 function Loot.Live()
     local now, best = GetServerTime(), nil
     for _, s in ipairs(Loot.Sessions()) do
-        if now - s.lt <= Loot.GAP and (not best or s.lt >= best.lt) then best = s end
+        if s.mine and now - s.lt <= Loot.GAP and (not best or s.lt >= best.lt) then best = s end
     end
     return best and Loot.Week(best.at) == Loot.Week(now) and best or nil
 end
@@ -62,6 +67,26 @@ local function Shared(s, run)
         end
     end
     return n, of
+end
+
+-- Two officers in one raid each have a session of it: together they're one. parts = the saved sessions.
+local function Join(parts)
+    table.sort(parts, function(a, b)
+        if a.at ~= b.at then return a.at < b.at end
+        return a.id < b.id
+    end)
+    local out, g = {}, nil
+    for _, s in ipairs(parts) do
+        if not g or s.at - g.lt > Loot.GAP then
+            g = { at = s.at, lt = s.lt, p = {}, e = {}, parts = {} }
+            out[#out + 1] = g
+        end
+        g.lt, g.mine = math.max(g.lt, s.lt), g.mine or s.mine
+        g.parts[#g.parts + 1] = s
+        for name, class in pairs(s.p) do if not g.p[name] or g.p[name] == "" then g.p[name] = class end end
+        for _, x in ipairs(s.e) do if not x.d then g.e[#g.e + 1] = x end end
+    end
+    return out
 end
 
 -- Every run, the latest first: { key, raid, wk, li, s = { sessions, oldest first }, n = pieces, lt }.
@@ -97,11 +122,12 @@ function Loot.Runs()
     end
     local seen = {}
     for _, run in ipairs(runs) do
-        table.sort(run.s, function(a, b) return a.at < b.at end)
+        for _, s in ipairs(run.s) do if s == live then run.live = true end end
+        run.s = Join(run.s)
         run.n, run.lt = 0, 0
         for _, s in ipairs(run.s) do
             run.n, run.lt = run.n + #s.e, math.max(run.lt, s.lt)
-            if s == live then run.live = true end
+            run.mine = run.mine or s.mine
         end
         run.key = run.wk .. "|" .. run.raid .. "|" .. run.s[1].at
     end
@@ -124,6 +150,13 @@ function Loot.ThisWeek(runs)
     local out, wk = {}, Loot.Week()
     for _, run in ipairs(runs) do if run.wk == wk then out[#out + 1] = run end end
     return out
+end
+-- The run to show first: the raid I'm in, else the latest one I was in this week, else the latest.
+function Loot.Now(runs)
+    local week = Loot.ThisWeek(runs)
+    for _, run in ipairs(week) do if run.live then return run end end
+    for _, run in ipairs(week) do if run.mine then return run end end
+    return week[1]
 end
 function Loot.Past(runs)
     local out, wk = {}, Loot.Week()
@@ -217,24 +250,32 @@ end
 ---------------------------------------------------------------------------------------------------
 -- The clicks
 
--- +1 goes to the run's latest session: the one going on now, when it's live.
+-- +1 goes to the run's latest session: the one going on now, when it's live. (My own part of it, when
+-- another officer has one too.)
 function Loot.Add(run, name, class)
-    local s = run.s[#run.s]
-    s.e[#s.e + 1] = { w = name, c = class, t = GetServerTime() }
+    local parts = run.s[#run.s].parts
+    local s = parts[#parts]
+    for _, part in ipairs(parts) do if part.mine then s = part end end
+    local x = { k = Loot.NewId(), w = name, c = class, t = GetServerTime(), by = ns.Names.Me() }
+    s.e[#s.e + 1] = x
+    ns.Fire("SHARE", s, x)
     ns.Fire("LOOT")
 end
 
--- Take back someone's latest +1 in the run. Returns false when they have none.
+-- Take back someone's latest +1 in the run. Returns false when they have none. It's marked, not removed,
+-- so another officer's copy can't bring it back.
 function Loot.TakeBack(run, name)
-    for k = #run.s, 1, -1 do
-        local e = run.s[k].e
-        for i = #e, 1, -1 do
-            if e[i].w == name then
-                table.remove(e, i)
-                ns.Fire("LOOT")
-                return true
+    local last, from
+    for _, s in ipairs(run.s) do
+        for _, part in ipairs(s.parts) do
+            for _, x in ipairs(part.e) do
+                if x.w == name and not x.d and (not last or x.t >= last.t) then last, from = x, part end
             end
         end
     end
-    return false
+    if not last then return false end
+    last.d = true
+    ns.Fire("SHARE", from, last)
+    ns.Fire("LOOT")
+    return true
 end

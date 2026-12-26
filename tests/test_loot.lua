@@ -102,7 +102,7 @@ check(#Week() == 3 and #Week()[1].s == 1 and Week()[1].name == "Hyjal Summit (2)
 
 -- Before the first boss there's no lockout ID: the people decide.
 local function Session(li, at, ...)
-    local s = { r = "Barrow Deeps", li = li, at = at, lt = at + 60, b = true, p = {}, e = {} }
+    local s = { id = Loot.NewId(), mine = true, r = "Barrow Deeps", li = li, at = at, lt = at + 60, b = true, p = {}, e = {} }
     for _, n in ipairs({ ... }) do s.p[n] = "MAGE" end
     return s
 end
@@ -113,7 +113,7 @@ list[1] = Session(11, now - 9000, "A A", "B B", "C C", "D D")
 list[2] = Session(12, now - 8000, "E E", "F F", "G G", "H H")
 list[3] = Session(nil, now - 100, "E E", "F F", "G G", "Z Z")
 local w = Week()
-check(#w == 2 and #w[1].s == 2 and w[1].li == 12, "a changed line-up joins the group it shares most people with")
+check(#w == 2 and w[1].li == 12 and w[1].s[1].p["Z Z"] and w[1].s[1].p["H H"], "a changed line-up joins the group it shares most people with")
 list[3] = Session(nil, now - 100, "V V", "W W", "X X", "A A")
 check(#Week() == 3, "a mostly different group is its own run")
 
@@ -144,8 +144,10 @@ Tick(120)
 check(Loot.Week() == wk, "a hidden reset time: the last one read is used")
 
 -- Saved data survives a reload; old weeks are dropped in the end.
+YNMLootTrackerDB.sessions[1].id, YNMLootTrackerDB.sessions[1].mine, YNMLootTrackerDB.sessions[1].e[1].k = nil, nil, nil
 local ns2 = LoadAddon("YNMLootTracker", "YNMLootTracker")
 check(#ns2.Loot.Past(ns2.Loot.Runs()) == 1, "still there after a reload")
+check(YNMLootTrackerDB.sessions[1].id and YNMLootTrackerDB.sessions[1].mine and YNMLootTrackerDB.sessions[1].e[1].k, "the first test build's sessions get IDs")
 YNMLootTrackerDB.sessions[1].at, YNMLootTrackerDB.sessions[1].lt = 1000, 2000
 Enter("Barrow Deeps", 600)
 check(YNMLootTrackerDB.sessions[1].at ~= 1000, "sessions older than two years go")

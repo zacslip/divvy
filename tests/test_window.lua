@@ -27,7 +27,7 @@ local function RowButton(name, label)
     end
 end
 local function Count(name, run)
-    for _, list in ipairs({ Loot.Rows(Loot.Runs(), run or Loot.ThisWeek(Loot.Runs())[1]) }) do
+    for _, list in ipairs({ Loot.Rows(Loot.Runs(), run or Loot.Now(Loot.Runs())) }) do
         for _, r in ipairs(list) do if r.name == name then return r.week end end
     end
 end
@@ -118,7 +118,7 @@ check(Seen(L.NO_RUN), "and this week starts empty")
 
 for w = 1, 4 do
     local at = GetServerTime() - w * 7 * 86400
-    table.insert(ns.db.sessions, { r = "Barrow Deeps", at = at, lt = at + 60, b = true, p = { ["Ned Jones"] = "SHAMAN" },
+    table.insert(ns.db.sessions, { id = Loot.NewId(), mine = true, r = "Barrow Deeps", at = at, lt = at + 60, b = true, p = { ["Ned Jones"] = "SHAMAN" },
         e = { { w = "Ned Jones", c = "SHAMAN", t = at } } })
 end
 ns.UI.Refresh()
@@ -182,7 +182,9 @@ check(not YNMLootTrackerMinimapButton:IsShown(), "/ynmloot minimap hides the but
 SlashCmdList.YNMLOOTTRACKER("minimap")
 check(YNMLootTrackerMinimapButton:IsShown(), "and shows it")
 for _, cmd in ipairs({ "center", "errors", "what" }) do SlashCmdList.YNMLOOTTRACKER(cmd) end
-check(#SENT == 0 and #WHISPERS == 0, "nothing was sent to anyone")
+for _, m in ipairs(SENT) do if m.channel ~= "OFFICER" then check(false, "sent on " .. m.channel) end end
+check(#WHISPERS == 0, "nothing goes to chat, and messages only to officers")
+check(Seen(L.SHARE_WAIT), "the window doesn't claim sharing works before a message came through")
 check(#ERRORS == 0, "no errors (" .. (ERRORS[1] or "none") .. ")")
 
 -- An error in our code shows once, and is saved with a count.

@@ -235,7 +235,7 @@ function C_ChatInfo.IsAddonMessagePrefixRegistered(p) return prefixes[p] or fals
 function C_ChatInfo.SendAddonMessage(prefix, text, channel, target)
     assert(type(text) == "string" and #text <= 255, "addon message over 255 bytes")
     SENT[#SENT + 1] = { prefix = prefix, text = text, channel = channel, target = target }
-    if channel == "GUILD" then
+    if channel == "GUILD" or (channel == "OFFICER" and FAKE.officer) then
         inbox[#inbox + 1] = { prefix, text, channel, PLAYER_FULL }
     elseif channel == "WHISPER" and target == PLAYER_FULL then
         inbox[#inbox + 1] = { prefix, text, channel, PLAYER_FULL }

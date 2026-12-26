@@ -16,7 +16,12 @@ Open it with `/ynmloot` or the minimap button.
 - **Loot Tracker**: the full list for each of the week's raids, and **-1** for a wrong click.
 - **History**: every past week. The count starts again by itself at the game's weekly reset.
 
-The totals are saved on your own PC. The addon sends nothing to other players, posts nothing in chat and
+- **Shared with the other officers**: raids run by another officer count in the **+n** too, whoever gave
+  the loot. Two officers in one raid keep one count together.
+
+The totals are saved on your own PC. Raids with loot counted in them (who was there, who got how many, who
+clicked) are shared with your guild's officers who have the addon, over hidden addon messages on the
+officer channel. Nobody else is sent anything. The addon posts nothing in chat and
 never counts loot by itself: only your clicks do.
 
 ## How it's made

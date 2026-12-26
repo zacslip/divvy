@@ -74,7 +74,13 @@ L.COL_WHEN = "When"
 L.RESETS = "Weekly reset: %s"
 L.LIVE = "Session %d, started %s"
 L.NOT_LIVE = "Not raiding now"
-L.LIVE_HINT = "Each raid counts its own loot. The week starts again by itself at the reset."
+
+-- Sharing with the other officers
+L.SHARE_ON = "Shared with your guild's officers"
+L.SHARE_OFF = "Not shared: that needs officer chat"
+L.SHARE_NO_GUILD = "Not shared: you're not in a guild"
+L.SHARE_WAIT = "Officer sharing: not confirmed yet"
+L.SHARE_TEST = "Test raid: nothing is shared"
 
 -- Minimap button and commands
 L.MINIMAP_TIP = "Click to open. Drag to move."

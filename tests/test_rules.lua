@@ -18,7 +18,7 @@ local FORBIDDEN = {
     { "loadstring", "no running strings as code" },
     { "SetCVar", "don't change the player's game settings" },
     { "SendChatMessage", "this addon never chats for the player" },
-    { "SendAddonMessage", "this addon sends nothing to anyone" },
+    { "SendAddonMessage", "only Share.lua sends, and only to officers" },
     { "ChatFrame", "opening the game's chat box taints what's typed next" },
     { "ChatEdit_", "opening the game's chat box taints what's typed next" },
     { 'UnitName("player")', "only the first word of a name on Forever: use Names.Of" },
@@ -34,7 +34,7 @@ for _, f in ipairs(files) do
     local s = read(f)
     local code = s:gsub("%-%-[^\n]*", "")
     for _, rule in ipairs(FORBIDDEN) do
-        if code:find(rule[1], 1, true) then bad[#bad + 1] = f .. " uses " .. rule[1] .. ": " .. rule[2] end
+        if code:find(rule[1], 1, true) and not (rule[1] == "SendAddonMessage" and f:find("Share.lua", 1, true)) then bad[#bad + 1] = f .. " uses " .. rule[1] .. ": " .. rule[2] end
     end
     if s:find("\r", 1, true) then bad[#bad + 1] = f .. " has Windows line endings (keep LF)" end
     -- "Interface\Icons" with single backslashes loses them, and the texture silently doesn't load.
@@ -54,6 +54,9 @@ for _, f in ipairs(files) do
         end
     end
 end
+local share = read("YNMLootTracker/Share.lua")
+check(share:find('local CHANNEL, MAX = "OFFICER"', 1, true) and not share:find("GUILD\"", 1, true) and not share:find("WHISPER", 1, true),
+    "messages only go to the officer channel")
 for _, b in ipairs(bad) do check(false, b) end
 check(#bad == 0, "every file keeps the rules")
 check(toc:find("## Interface: 16001", 1, true) ~= nil, "the .toc targets Forever")

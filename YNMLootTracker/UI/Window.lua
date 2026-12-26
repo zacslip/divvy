@@ -211,7 +211,7 @@ local function BuildFoot()
     local b = UI.Box(foot, historyW + GAP, 0, TOTALS_W, FOOT)
     foot.reset = UI.Text(b, "", "GameFontNormalSmall", 8, -8, TOTALS_W - 16, "CENTER")
     foot.live = UI.Text(b, "", "GameFontHighlightSmall", 8, -22, TOTALS_W - 16, "CENTER")
-    UI.Text(b, L.LIVE_HINT, "GameFontDisableSmall", 8, -36, TOTALS_W - 16, "CENTER"):SetWordWrap(true)
+    foot.share = UI.Text(b, "", "GameFontDisableSmall", 8, -42, TOTALS_W - 16, "CENTER")
 end
 
 local function RefreshFoot(runs, now)
@@ -231,6 +231,7 @@ local function RefreshFoot(runs, now)
     end
     foot.reset:SetText(string.format(L.RESETS, UI.Moment(Loot.WeekStart(Loot.Week() + 1))))
     foot.live:SetText(now and now.live and string.format(L.LIVE, #now.s, UI.Clock(now.s[#now.s].at)) or L.NOT_LIVE)
+    foot.share:SetText(ns.Share.Status())
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -246,9 +247,8 @@ function UI.Refresh()
         if key == current then b:LockHighlight() else b:UnlockHighlight() end
         b.sel:SetShown(key == current)
     end
-    -- The raid going on, else the latest one this week. (Its loot is already up to date here.)
     local runs = Loot.Runs()
-    local now = Loot.ThisWeek(runs)[1]
+    local now = Loot.Now(runs)
     roster:SetShown(current == "roster")
     lists:SetShown(current == "loot")
     if current == "roster" then

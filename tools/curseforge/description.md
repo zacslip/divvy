@@ -22,6 +22,10 @@ Open it with **/ynmloot** or the minimap button.
 **History**
 - The count starts again by itself at the game's weekly reset. Every past week stays in **History**.
 
-The totals are saved on your own PC. The addon sends nothing to other players and posts nothing in chat.
+**Shared between officers**
+- A raid run by another officer counts in the **+n** too, whoever gave the loot. Two officers in one raid keep one count together.
+- It goes to your guild's officers who have the addon, over hidden addon messages on the officer channel. You need officer chat for it. Nobody else is sent anything, and nothing is posted in chat.
+
+The totals are saved on your own PC.
 
 Most of the code was written with Claude (Anthropic's AI); it's designed, tested and run by zacslip for a real guild. The code is open: [GitHub](https://github.com/zacslip/ynm-loot-tracker).
