@@ -173,7 +173,7 @@ local totalFirst = 1
 local totalSort = { key = "total", up = false }
 local over                       -- the line the mouse is on
 
--- That line in gold, and the same player in the groups or on the bench.
+-- That line in gold, and the same player in the groups, or the Benched button (and their row there when it's open).
 local function Glow()
     local who = over and over:IsShown() and over.who or nil
     for _, r in ipairs(page.totals.rows) do r.glow:SetShown(who ~= nil and r == over) end
@@ -181,6 +181,9 @@ local function Glow()
         for _, r in ipairs(box.rows) do r.glow:SetShown(who ~= nil and r.person ~= nil and r.person.name == who) end
     end
     for _, r in ipairs(page.benched.rows) do r.glow:SetShown(who ~= nil and r.person ~= nil and r.person.name == who) end
+    local benched = who ~= nil and page.onBench[who] == true
+    page.bench.glow:SetShown(benched)
+    if benched or view == "bench" then page.bench:LockHighlight() else page.bench:UnlockHighlight() end
 end
 
 local function Totals()
@@ -290,6 +293,10 @@ function Raid.Build(parent)
         UI.CloseMenus()
         UI.Refresh()
     end)
+    page.bench.glow = page.bench:CreateTexture(nil, "BACKGROUND", nil, -8)      -- a gold edge round the button
+    page.bench.glow:SetPoint("TOPLEFT", -2, 2)
+    page.bench.glow:SetPoint("BOTTOMRIGHT", 2, -2)
+    page.bench.glow:SetColorTexture(1, 0.82, 0, 1)
     UI.Tip(page.bench, function() return L.BENCHED_TIP, L.BENCHED_TIP_2 end)
 
     page.groups = {}
@@ -370,6 +377,8 @@ function Raid.Refresh()
 
     page.pick.text:SetText(run and run.raid or #people > 0 and L.MY_GROUP or L.NO_RAID)
     page.where = not run and (#people > 0 and L.PLUS_OFF or "") or run.live and string.format(L.NOW_SESSION, #run.s) or Where(run)
+    page.onBench = {}
+    for _, p in ipairs(bench) do page.onBench[p.name] = true end
     if view == "bench" and #bench == 0 then view = nil end
     page.bench:SetText(string.format(L.BENCHED, #bench))
     page.bench:SetEnabled(#bench > 0)
