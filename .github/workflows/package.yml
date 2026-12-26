@@ -1,0 +1,48 @@
+# Builds the addon zip with the BigWigs packager.
+# - Tag vX.Y.Z and push it: tests run, then the zip goes to CurseForge (needs the CF_API_KEY secret and
+#   X-Curse-Project-ID in the .toc).
+# - "Run workflow" by hand (Actions tab): a dry run. The zip is kept on the run page, nothing is uploaded.
+name: Package
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Offline tests
+        run: |
+          pip install lupa
+          python tests/run.py
+
+      - name: Package (dry run, no upload)
+        if: github.event_name == 'workflow_dispatch'
+        uses: BigWigsMods/packager@ac645e59158d7ad4ea4991bd62919ff50057d04f   # v2.7.0, pinned: this step sees the CurseForge key
+        with:
+          args: -d
+
+      - name: Package and upload to CurseForge
+        if: github.event_name == 'push'
+        uses: BigWigsMods/packager@ac645e59158d7ad4ea4991bd62919ff50057d04f   # v2.7.0, pinned: this step sees the CurseForge key
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: YNMLootTracker-zip
+          path: .release/*.zip
+          include-hidden-files: true      # .release starts with a dot

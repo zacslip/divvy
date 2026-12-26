@@ -1,0 +1,22 @@
+## Interface: 16001
+## Title: YNM Loot Tracker
+## Notes: For raid leaders and officers: everyone in the raid with a +1 button, loot totals, and past weeks.
+## Author: zacslip
+## Version: 0.1.0
+## SavedVariables: YNMLootTrackerDB
+## IconTexture: Interface\AddOns\YNMLootTracker\Media\icon
+## AddonCompartmentFunc: YNMLootTracker_OnAddonCompartmentClick
+## X-License: MIT
+
+Strings.lua
+Core.lua
+Names.lua
+Loot.lua
+Group.lua
+#@do-not-package@
+Dev.lua
+#@end-do-not-package@
+UI\Widgets.lua
+UI\Lists.lua
+UI\Window.lua
+UI\Minimap.lua

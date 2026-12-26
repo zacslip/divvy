@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.zip
+.release/
+tools/wow_path.txt
+# A maintainer's private notes, kept in their own repository inside this folder
+private/

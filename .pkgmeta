@@ -1,0 +1,23 @@
+# BigWigs packager (https://github.com/BigWigsMods/packager). The addon lives in YNMLootTracker/ inside
+# the repo; the zip holds just that folder, without the test raids (Dev.lua).
+package-as: YNMLootTracker
+
+move-folders:
+  YNMLootTracker/YNMLootTracker: YNMLootTracker
+
+ignore:
+  - YNMLootTracker/Dev.lua
+  - tests
+  - tools
+  - README.md
+  - CONTRIBUTING.md
+  - SECURITY.md
+  - .github
+  - .editorconfig
+  - .luacheckrc
+  - .gitattributes
+  - .gitignore
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
