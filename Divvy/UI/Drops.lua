@@ -94,8 +94,7 @@ function DropsUI.ResetPosition()
 end
 
 ns.Listen("DROP", function(s)
-    -- Not when the Raid tab's own strip has it on the screen.
-    if not ns.db.settings.dropWindow or (UI.OnRaidTab() and ns.RaidUI.ShowsLive()) then return end
+    if not ns.db.settings.dropWindow then return end
     DropsUI.Open(Loot.Find(Loot.Runs(), s.id))
 end)
 ns.Listen("LOOT", Refresh)

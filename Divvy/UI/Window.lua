@@ -11,9 +11,6 @@ local W = UI.INNER_W + 2 * PAD
 local frame, foot, resetPlace
 local tabs, pages, current = {}, {}, "raid"
 
--- Is the Raid tab on the screen? (Its strip has the unassigned loot, so the loot window needn't show.)
-function UI.OnRaidTab() return frame ~= nil and frame:IsShown() and current == "raid" end
-
 ---------------------------------------------------------------------------------------------------
 
 function UI.Refresh()

@@ -46,7 +46,6 @@ function Raid.Live() return Look(nil) end        -- the raid I'm in, whatever is
 local function Run() return (select(2, Now())) end
 
 function Raid.ShowCurrent() picked, view = nil, nil end
-function Raid.ShowsLive() local run = Run() return run ~= nil and run.live == true end
 
 local function Where(run)
     if run.live then return L.NOW end
