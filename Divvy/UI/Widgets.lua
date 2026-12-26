@@ -350,10 +350,9 @@ function UI.HoverOnly(frame)
     if frame.SetMouseClickEnabled then frame:SetMouseClickEnabled(false) end
 end
 
--- The purple behind someone who looted something that isn't assigned yet, as strong as Settings says.
-UI.SHADES = { LIGHT = 0.1, MEDIUM = 0.18, STRONG = 0.35 }
+-- The purple behind someone who looted something that isn't assigned yet.
 function UI.SetDue(t, on)
-    t:SetColorTexture(0.64, 0.21, 0.93, UI.SHADES[ns.db.settings.dueShade] or UI.SHADES.MEDIUM)
+    t:SetColorTexture(0.64, 0.21, 0.93, 0.1)
     t:SetShown(on)
 end
 

@@ -91,8 +91,7 @@ end)
 
 local DEFAULTS = {
     schema = 3,
-    settings = { minimap = true, minimapAngle = 225, dropWindow = true, dropRares = false, minusKey = "SHIFT",
-        dueShade = "MEDIUM" },
+    settings = { minimap = true, minimapAngle = 225, dropWindow = true, dropRares = false, minusKey = "SHIFT" },
     window = {}, dropWindow = {}, mini = {},      -- where the windows were dragged to
     sessions = {},               -- oldest first
     errors = {},

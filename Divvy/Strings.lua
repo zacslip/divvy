@@ -139,9 +139,6 @@ L.SET_MINIMAP_HINT = "Without it, /divvy opens the window."
 L.SET_KEY = "Hold this key to change +1 to -1"
 L.SET_KEY_HINT = "While you hold it, every +1 beside a name takes loot off instead."
 L.KEYS = { SHIFT = "Shift", ALT = "Alt", CTRL = "Ctrl" }
-L.SET_SHADE = "Purple highlight"
-L.SET_SHADE_HINT = "Behind the name of anyone who looted something that isn't assigned yet."
-L.SHADES = { LIGHT = "Light", MEDIUM = "Medium", STRONG = "Strong" }
 L.SET_CENTER = "Move the windows back"
 
 -- The bottom line
