@@ -13,6 +13,8 @@ local W = 2 * GROUP_W + GAP + 2 * PAD
 local HEAD, ROW = 24, 20                      -- a group's title and a player's line
 local BOX = HEAD + 5 * ROW + 5
 
+local SEE = 0.5                               -- how solid the title bar and the black background are
+
 local window, reset
 local function Run() return (select(2, Raid.Live())) end
 
@@ -47,6 +49,8 @@ local function Build()
     reset = UI.Movable(window, "mini", function() window:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 40, -200) end)
     UI.CloseX(window)
     local top = UI.Header(window, W + 10, "title_small", 12.3)
+    top.bar:SetAlpha(SEE)
+    if window.SetBackdropColor then window:SetBackdropColor(0, 0, 0, SEE) end
     -- Beside the X: the unassigned loot, with how many there are.
     window.loot = UI.Button(window, "", 74, 0, 0, function() ns.DropsUI.Toggle(Run()) end, 20)
     window.loot:SetFrameLevel(top:GetFrameLevel() + 5)
@@ -60,6 +64,7 @@ local function Build()
     for g = 1, 8 do
         local box = UI.Box(window, 0, 0, GROUP_W, BOX)
         UI.BoxTitle(box, string.format(L.GROUP, g), GROUP_W)
+        if box.SetBackdropColor then box:SetBackdropColor(0, 0, 0, 0) end      -- (the window's own is behind it)
         box.rows = {}
         window.groups[g] = box
     end

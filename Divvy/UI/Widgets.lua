@@ -332,6 +332,7 @@ function UI.Header(frame, w, file, ratio)
     top:SetSize(w, h)
     top:SetPoint("TOP", frame, "TOP", 0, up)
     local bar = top:CreateTexture(nil, "ARTWORK")
+    top.bar = bar
     bar:SetAllPoints()
     bar:SetTexture("Interface\\AddOns\\Divvy\\Media\\" .. file)
     frame.DragBy(top)
