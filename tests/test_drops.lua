@@ -121,10 +121,10 @@ check(#ns2.Loot.Unassigned(ns2.Loot.Now(ns2.Loot.Runs())) == 8, "what's waiting 
 -- The test raid.
 Press(main, L.TAB_RAID)
 local n = #ns.db.sessions[1].e
-Press(main, "Fake loot")
-check(ns.testDB and #Waiting() == 1 and #ns.db.sessions[1].e == n, "Fake loot goes in the test raid only")
-Press(main, "Loot window")
-check(Popup(), "and the window can be looked at")
-Press(main, "Test raid off")
-check(not Popup(), "test raid off: the window goes")
+Press(main, "Test data")
+check(ns.testDB and #Waiting() == 3 and #ns.db.sessions[1].e == n, "test data stays out of the real list")
+Press(main, L.SHOW_ALL)
+check(Popup(), "and the loot window can be looked at")
+Press(main, "Test data")
+check(not Popup(), "test data off: the window goes")
 check(#ERRORS == 0, "no errors (" .. (ERRORS[1] or "none") .. ")")

@@ -139,7 +139,7 @@ L.SET_CENTER = "Move the windows back"
 
 -- The bottom line
 L.RESETS = "Weekly reset: %s"
-L.TEST_RAID = "Test raid: nothing is saved"
+L.TEST_RAID = "Test data: nothing is saved"
 
 -- Minimap button and commands
 L.MINIMAP_TIP = "Click to open. Drag to move."

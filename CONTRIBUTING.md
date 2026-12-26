@@ -8,9 +8,9 @@ python tests/run.py        # every test
 python tools/install.py    # tests, then copies the addon into the game (see the top of the file)
 ```
 
-A copy installed from source has extra buttons under the window: **Test raid: 20**, **Test raid: 40**, **Fake
-loot**, **Loot window** and **Test raid off**. They show a made-up raid with its own loot, kept apart from the
-real lists. The CurseForge build leaves them out (`Dev.lua`).
+A copy installed from source has a **Test data** button under the window, on and off. It fills in a made-up
+week: Barrow Deeps with 10 players, Hyjal Summit with 20 (going on now, with loot to give out), Onyxia's Lair
+with 40, and past weeks. It's kept apart from the real lists. The CurseForge build leaves it out (`Dev.lua`).
 
 ## Files
 
@@ -28,7 +28,7 @@ real lists. The CurseForge build leaves them out (`Dev.lua`).
 | `UI/Raid.lua`, `UI/History.lua`, `UI/Settings.lua` | The pages. |
 | `UI/Drops.lua` | The loot window. |
 | `UI/Window.lua`, `UI/Minimap.lua` | The main window and the minimap button. |
-| `Dev.lua` | The test raids. |
+| `Dev.lua` | The test data. |
 
 ## The rules
 
