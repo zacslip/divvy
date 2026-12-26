@@ -23,7 +23,7 @@ FAKE.items = { [279032] = "Dragon Axe", [17064] = "Dragon Shield", [278549] = "D
 
 SlashCmdList.GSWAG("")
 check(GSwagFrame:IsShown() and Seen(L.NOT_IN_RAID) and Seen(L.NO_RAID), "opens, and says you're not in a raid")
-check(Seen(L.TITLE) and find(function(o) return o._atlas == "ui-character-info-honor-icon-horde-c60" end), "the title and the Horde sign")
+check(Seen(L.TITLE) and find(function(o) return o._texture == "Interface\\AddOns\\GSwag\\Media\\ring" end), "the title and the logo")
 check(Button(L.TAB_RAID) and Button(L.TAB_HISTORY) and not Has("Loot Tracker") and not Has("New Loot"), "two tabs and Settings, nothing else")
 Click(L.TAB_HISTORY)
 check(Seen(L.WEEK_EMPTY), "the empty History says why")
@@ -194,7 +194,7 @@ GSwagFrame._scripts.OnKeyDown(GSwagFrame, "ESCAPE")
 check(not GSwagFrame:IsShown(), "Escape closes it")
 SlashCmdList.GSWAG("")
 check(Row("Bluey Heeler") ~= nil, "opened again in the fight: the raid's still there")
-for _, fn in ipairs({ "GetInstanceInfo", "GetNumSavedInstances", "GetSavedInstanceInfo", "UnitFactionGroup" }) do
+for _, fn in ipairs({ "GetInstanceInfo", "GetNumSavedInstances", "GetSavedInstanceInfo" }) do
     local real = _G[fn]
     FAKE.saved = { { "Onyxia's Lair", 5, 249 } }
     _G[fn] = function() local x = Secret() return x, x, x, x, x, x, x, x, x, x, x, x, x, x end

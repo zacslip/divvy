@@ -41,30 +41,26 @@ local function BuildTab(key, label, x, y, w, h, before)
     end, h)
 end
 
--- The crest over the top left corner (my faction's sign in our own ring), and the title plate.
-local FACTION = { Horde = "ui-character-info-honor-icon-horde-c60", Alliance = "ui-character-info-honor-icon-alliance-c60" }
+-- The title: a leather bar across the top with the logo in its ring at the left end and the X at the right.
 local function BuildHeader()
     local top = CreateFrame("Frame", nil, frame)     -- above the template's own title bar
     top:SetAllPoints()
     top:SetFrameLevel(frame:GetFrameLevel() + 20)
-    local plate = top:CreateTexture(nil, "ARTWORK")
-    plate:SetTexture("Interface\\AddOns\\GSwag\\Media\\title")
-    plate:SetSize(440, 62)
-    plate:SetPoint("CENTER", top, "TOP", 0, -6)
+    local bar = top:CreateTexture(nil, "ARTWORK")
+    bar:SetTexture("Interface\\AddOns\\GSwag\\Media\\title")
+    bar:SetSize(W + 12, 48)
+    bar:SetPoint("CENTER", top, "TOP", 0, -4)
     local title = top:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-    title:SetPoint("CENTER", plate, "CENTER", 0, 0)
+    title:SetPoint("CENTER", bar, "CENTER", 0, 2)
     title:SetText(L.TITLE)
-
-    local ring = top:CreateTexture(nil, "ARTWORK")
-    ring:SetTexture("Interface\\AddOns\\GSwag\\Media\\ring")
-    ring:SetSize(76, 76)
-    ring:SetPoint("CENTER", top, "TOPLEFT", 24, -22)
-    local atlas = FACTION[ns.Public(UnitFactionGroup("player"), "string") or ""]
-    if atlas then
-        local sign = top:CreateTexture(nil, "OVERLAY")
-        sign:SetAtlas(atlas)
-        sign:SetSize(50, 50)
-        sign:SetPoint("CENTER", ring, "CENTER", 0, 0)
+    local logo = top:CreateTexture(nil, "OVERLAY")
+    logo:SetTexture("Interface\\AddOns\\GSwag\\Media\\ring")
+    logo:SetSize(88, 88)
+    logo:SetPoint("CENTER", top, "TOPLEFT", 24, -10)
+    if frame.CloseButton then
+        frame.CloseButton:SetFrameLevel(top:GetFrameLevel() + 5)
+        frame.CloseButton:ClearAllPoints()
+        frame.CloseButton:SetPoint("CENTER", bar, "RIGHT", -26, 0)
     end
 end
 

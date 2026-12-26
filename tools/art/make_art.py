@@ -1,7 +1,7 @@
-"""Makes the addon's pictures. No game art (the Horde / Alliance sign inside the ring is the game's own, shown by
-the game). Run: python tools/art/make_art.py  (needs Pillow)
-From logo.png and title.png (zacslip's), and a ring drawn here, it writes GSwag/Media/title.tga (1024x128),
-ring.tga (128x128) and icon.tga (128x128), and tools/curseforge/icon.png (400x400, the project icon)."""
+"""Makes the addon's pictures. No game art. Run: python tools/art/make_art.py  (needs Pillow)
+From logo.png and title.png (zacslip's), and a ring drawn here, it writes GSwag/Media/title.tga (2048x64, the bar
+across the window), ring.tga (256x256, the logo in its ring) and icon.tga (128x128), and
+tools/curseforge/icon.png (400x400, the project icon)."""
 import os
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
@@ -60,10 +60,25 @@ def ring():
     for x, y in ((0, -53.5), (0, 53.5), (-53.5, 0), (53.5, 0)):      # four studs on the rim
         for r, col in ((5, (40, 24, 10, 255)), (3.6, (222, 172, 84, 255)), (1.5, (255, 236, 180, 255))):
             d.ellipse([c + (x - r) * K, c + (y - r) * K, c + (x + r) * K, c + (y + r) * K], fill=col)
-    return shadow(im, 3 * K).resize((128, 128), Image.LANCZOS)
+    logo = Image.open(os.path.join(HERE, "logo.png"))
+    logo = small(logo, (logo.width * 76 * K // logo.height, 76 * K))
+    im.alpha_composite(shadow(logo, 2 * K), (int(c - logo.width / 2), int(c - logo.height / 2)))
+    return small(shadow(im, 3 * K), (256, 256))
 
 
-ring().save(os.path.join(OUT, "ring.tga"))
+def title():
+    """The bar made long enough for the window: its plain right end (mirrored for the left, so the pouch printed
+    on it isn't there twice), and between them the middle, there and back, joined at the rivets."""
+    bar = Image.open(os.path.join(HERE, "title.png"))
+    a, b, h = 295, 1891, bar.height                 # the first and last rivets of the middle
+    end, mid = bar.crop((b, 0, bar.width, h)), bar.crop((a, 0, b, h))
+    flip = Image.Transpose.FLIP_LEFT_RIGHT
+    parts = [end.transpose(flip), mid.transpose(flip), mid, mid.transpose(flip), mid, end]
+    im, x = Image.new("RGBA", (sum(p.width for p in parts), h)), 0
+    for part in parts:
+        im.paste(part, (x, 0))
+        x += part.width
+    return small(im, (2048, 64))
 
 
 def small(im, size):
@@ -83,8 +98,9 @@ def icon(size):
     return small(im, (size, size))
 
 
-# The game wants sizes that are powers of two; the window shows the title at its own shape again.
-small(Image.open(os.path.join(HERE, "title.png")), (1024, 128)).save(os.path.join(OUT, "title.tga"))
+# The game wants sizes that are powers of two; the window shows the bar at its own shape again.
+ring().save(os.path.join(OUT, "ring.tga"))
+title().save(os.path.join(OUT, "title.tga"))
 icon(128).save(os.path.join(OUT, "icon.tga"))
 icon(400).save(os.path.join(HERE, "..", "curseforge", "icon.png"))
 print("wrote title.tga, ring.tga, icon.tga and icon.png")
