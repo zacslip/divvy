@@ -128,6 +128,11 @@ do
     check(Plain(Small("Bluey Heeler").n._text) == tostring(Count("Bluey Heeler")) and not Small("Raider Se").loot, "with counts, and no items")
     Drop("Raider Sg", 279032)
     check(Small("Raider Sg").due:IsShown() and not Small("Raider Se").due:IsShown(), "whoever looted something is lit up there too")
+    if DivvyDrops then DivvyDrops:Hide() end
+    DivvyMini.loot:Click()
+    check(DivvyMini.loot._text == string.format(L.MINI_LOOT, #Loot.Unassigned(Loot.Now(Loot.Runs()))) and DivvyDrops:IsShown(), "its Loot button opens the loot window")
+    DivvyMini.loot:Click()
+    check(not DivvyDrops:IsShown(), "and closes it")
     local had = Count("Raider Sg")
     Small("Raider Sg").plus:Click()
     check(Seen("What did Raider Sg get?"), "its +1 asks the same thing")
@@ -138,6 +143,10 @@ do
     Hold(nil)
     Loot.TakeOff(Loot.Of(Loot.Now(Loot.Runs()), "Raider Sg")[had + 1])
     for _, it in ipairs(Loot.Unassigned(Loot.Now(Loot.Runs()))) do if it.x.r == "Raider Sg" then Loot.Skip(it) end end
+    for _, it in ipairs(Loot.Unassigned(Loot.Now(Loot.Runs()))) do
+        Loot.Skip(it)
+        if #Loot.Unassigned(Loot.Now(Loot.Runs())) == 0 then check(not DivvyMini.loot._enabled, "with nothing to give out it's off") end
+    end
     -- Both headers drag their window, and it stays where it was put.
     for key, window in pairs({ window = DivvyFrame, mini = DivvyMini }) do
         local header = find(function(o) return o._parent == window and o._scripts.OnDragStart and o ~= window end)
@@ -151,7 +160,7 @@ do
 end
 
 -- The next day someone sits out.
-Loot.Skip(Loot.Unassigned(Loot.Now(Loot.Runs()))[1])
+for _, it in ipairs(Loot.Unassigned(Loot.Now(Loot.Runs()))) do Loot.Skip(it) end
 FAKE.inside = nil
 Tick(86400, 60)
 check(Seen(L.MY_GROUP), "out of the raid the next day, the next raid isn't known yet")

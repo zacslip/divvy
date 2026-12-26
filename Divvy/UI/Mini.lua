@@ -46,7 +46,14 @@ local function Build()
     window:SetToplevel(true)
     reset = UI.Movable(window, "mini", function() window:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 40, -200) end)
     UI.CloseX(window)
-    UI.Header(window, W + 10, "title_small", 12.3)
+    local top = UI.Header(window, W + 10, "title_small", 12.3)
+    -- Beside the X: the unassigned loot, with how many there are.
+    window.loot = UI.Button(window, "", 74, 0, 0, function() ns.DropsUI.Toggle(Run()) end, 20)
+    window.loot:SetFrameLevel(top:GetFrameLevel() + 5)
+    window.loot:ClearAllPoints()
+    window.loot:SetPoint("RIGHT", window.CloseButton, "LEFT", -2, 0)
+    if window.loot.SetMotionScriptsWhileDisabled then window.loot:SetMotionScriptsWhileDisabled(true) end
+    UI.Tip(window.loot, function() return L.UNASSIGNED, window.loot:IsEnabled() and L.MINI_LOOT_TIP or L.MINI_LOOT_NONE end)
     window.empty = UI.Text(window, "", "GameFontDisable", 40, -TOP - 14, W - 80, "CENTER")
     window.empty:SetWordWrap(true)
     window.groups = {}
@@ -65,6 +72,9 @@ function Mini.Refresh()
     local runs, run, people = Raid.Live()
     local places = Raid.Places(people, 8)
     window.run = run
+    local waiting = #Loot.Unassigned(run)
+    window.loot:SetText(string.format(L.MINI_LOOT, waiting))
+    window.loot:SetEnabled(waiting > 0)
     local at = 0
     for g, box in ipairs(window.groups) do
         local group = places[g]

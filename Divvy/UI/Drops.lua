@@ -85,6 +85,9 @@ function DropsUI.Open(run)
     window:Show()
     Refresh()
 end
+function DropsUI.Toggle(run)
+    if window and window:IsShown() then window:Hide() else DropsUI.Open(run) end
+end
 function DropsUI.ResetPosition()
     wipe(ns.db.dropWindow)
     if reset then reset() end

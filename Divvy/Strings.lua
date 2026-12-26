@@ -124,6 +124,9 @@ L.NONE_IN = "No loot from %s"
 
 -- The small window
 L.MINI_OTHER = "+%d"
+L.MINI_LOOT = "Loot (%d)"
+L.MINI_LOOT_TIP = "Click to open or close the loot window."
+L.MINI_LOOT_NONE = "Nothing to give out."
 L.MINI_OTHER_TIP = "%d from other raids this week: %s"
 
 -- Settings
