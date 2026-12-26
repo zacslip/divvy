@@ -103,6 +103,7 @@ local function BuildRow(parent, w, left)
     local r = CreateFrame("Frame", nil, parent)
     r:SetSize(w, 27)
     r.glow = UI.Fill(r, 4, 0, w - 8, 19, 1, 0.82, 0, 0.3)       -- the mouse is on them in the loot totals
+    r.due = UI.Fill(r, 4, 0, w - 8, 19, 0.64, 0.21, 0.93, 0.35)     -- they looted something that isn't assigned yet
     r.icon = UI.ClassIcon(r, 8, -1, 18)
     r.role = r:CreateTexture(nil, "ARTWORK")
     r.role:SetSize(15, 15)
@@ -115,7 +116,9 @@ local function BuildRow(parent, w, left)
     hl:SetAllPoints()
     hl:SetColorTexture(1, 0.82, 0, 0.12)
     r.name:SetScript("OnClick", function() ns.Safe(ns.HistoryUI.ShowPlayer, r.person.name) end)
-    UI.Tip(r.name, function() return r.person.name, L.PLAYER_TIP end)
+    UI.Tip(r.name, function()
+        return r.person.name, (r.waits and string.format(L.DUE_TIP, r.waits) .. "\n" or "") .. L.PLAYER_TIP
+    end)
     r.n = UI.Text(r, "", "GameFontNormal", 172, -3, 20, "CENTER")      -- how many count
     r.none = UI.Text(r, "", "GameFontHighlightSmall", 196, -4)
     r.loot = UI.PieceRow(r, 196, -1, 4)
@@ -153,9 +156,14 @@ local function Fill(r, p, runs, run, mode)
     r.icon:ClearAllPoints()
     r.icon:SetPoint("TOPLEFT", 8, mode.y)
     r.icon:SetSize(mode.icon, mode.icon)
-    r.glow:ClearAllPoints()
-    r.glow:SetPoint("TOPLEFT", 4, mode.row / 2 - 10)
-    r.glow:SetHeight(mode.row)
+    for _, t in ipairs({ r.glow, r.due }) do
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", 4, mode.row / 2 - 10)
+        t:SetHeight(mode.row)
+    end
+    local waits = {}
+    for _, it in ipairs(Loot.Unassigned(run)) do if it.x.r == p.name then waits[#waits + 1] = UI.ItemName(it.x.i) end end
+    r.waits = #waits > 0 and table.concat(waits, ", ") or nil
     UI.SetClassIcon(r.icon, p.class ~= "" and p.class or nil)
     UI.SetRoleIcon(r.role, p.role)
     r.name.text:SetText(UI.Name(p.name, p.class, p.online))
@@ -181,10 +189,13 @@ local over                       -- the line the mouse is on
 local function Glow()
     local who = over and over:IsShown() and over.who or nil
     for _, r in ipairs(page.totals.rows) do r.glow:SetShown(who ~= nil and r == over) end
-    for _, box in ipairs(page.groups) do
-        for _, r in ipairs(box.rows) do r.glow:SetShown(who ~= nil and r.person ~= nil and r.person.name == who) end
+    local function Light(r)
+        local on = who ~= nil and r.person ~= nil and r.person.name == who
+        r.glow:SetShown(on)
+        r.due:SetShown(r.waits ~= nil and not on)
     end
-    for _, r in ipairs(page.benched.rows) do r.glow:SetShown(who ~= nil and r.person ~= nil and r.person.name == who) end
+    for _, box in ipairs(page.groups) do for _, r in ipairs(box.rows) do Light(r) end end
+    for _, r in ipairs(page.benched.rows) do Light(r) end
     local benched = who ~= nil and page.onBench[who] == true
     page.bench.glow:SetShown(benched)
     if benched or view == "bench" then page.bench:LockHighlight() else page.bench:UnlockHighlight() end

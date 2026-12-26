@@ -69,23 +69,26 @@ local function BuildTable(parent)
     end
     b.rows = {}
     for i = 1, ROWS do
-        local r = CreateFrame("Frame", nil, b)
+        local r = CreateFrame("Button", nil, b)
         r:SetPoint("TOPLEFT", 4, -62 - (i - 1) * ROW)
         r:SetSize(TABLE_W - 8, ROW)
         if i % 2 == 1 then UI.Fill(r, 0, 0, TABLE_W - 8, ROW, 1, 1, 1, 0.04) end
         r.icon = UI.ClassIcon(r, 5, -3, 17)
-        r.name = CreateFrame("Button", nil, r)
-        r.name:SetPoint("TOPLEFT", 26, -2)
-        r.name:SetSize(122, 19)
-        r.name.text = UI.Text(r.name, "", "GameFontHighlight", 3, -3, 119)
-        local hl = r.name:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints()
-        hl:SetColorTexture(1, 0.82, 0, 0.12)
-        r.name:SetScript("OnClick", function() ns.Safe(History.ShowPlayer, r.row.name) end)
-        UI.Tip(r.name, function() return r.row.name, L.PLAYER_TIP end)
+        r.name = UI.Text(r, "", "GameFontHighlight", 29, -5, 119)
+        r.glow = UI.Fill(r, 0, 0, TABLE_W - 8, ROW, 1, 0.82, 0, 0.3)
+        r.glow:Hide()
+        r:SetScript("OnClick", function() ns.Safe(History.ShowPlayer, r.row.name) end)
+        UI.Tip(r, function() return r.row.name, L.PLAYER_TIP end)
+        -- The whole line is gold while the mouse is anywhere on it, its items too.
+        local function Lit(o)
+            o:HookScript("OnEnter", function() r.glow:Show() end)
+            o:HookScript("OnLeave", function() r.glow:Hide() end)
+        end
+        Lit(r)
         r.cells, r.texts = {}, {}
         for c = 1, MAX_COLS do
             r.cells[c] = UI.PieceRow(r, 0, -3, 6)
+            for _, piece in ipairs(r.cells[c].b) do Lit(piece) end
             r.texts[c] = UI.Text(r, "", "GameFontDisableSmall", 0, -6)
         end
         r.all = {}                       -- the all-time number for each raid
@@ -233,7 +236,7 @@ local function FillTable(wk)
         if row then
             r.row = row
             UI.SetClassIcon(r.icon, row.class)
-            r.name.text:SetText(UI.Name(row.name, row.class))
+            r.name:SetText(UI.Name(row.name, row.class))
             for c = 1, MAX_COLS do
                 local col, x, items, came = cols[c], left + (c - 1) * w, {}, false
                 for _, raid in ipairs(col and col.raids or {}) do

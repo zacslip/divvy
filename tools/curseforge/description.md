@@ -20,7 +20,7 @@ Open it with **/divvy** or the minimap button.
 - Click an item to give it to someone else, mark it offspec (shown but not counted) or remove it.
 
 **History**
-- Every week, with everyone from your raids and a column per raid, plus all-time totals for each raid and overall. Click a name for everything that player has had.
+- Every week, with everyone from your raids and a column per raid, plus all-time totals for each raid and overall. Click a line for everything that player has had.
 - A new week starts by itself at the game's weekly reset.
 
 It shows your own raids only, and everything is saved on your own PC. Nothing is sent to anyone or posted in chat.
