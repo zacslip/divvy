@@ -50,7 +50,12 @@ local function Build()
     UI.CloseX(window)
     local top = UI.Header(window, W + 10, "title_small", 12.3)
     top.bar:SetAlpha(SEE)
-    if window.SetBackdropColor then window:SetBackdropColor(0, 0, 0, SEE) end
+    -- No border, and the black starts under the bar: anything behind it would show through.
+    if window.SetBackdrop then window:SetBackdrop(nil) end
+    local back = window:CreateTexture(nil, "BACKGROUND")
+    back:SetPoint("TOPLEFT", 0, -23)
+    back:SetPoint("BOTTOMRIGHT", 0, 0)
+    back:SetColorTexture(0, 0, 0, SEE)
     -- Beside the X: the unassigned loot, with how many there are.
     window.loot = UI.Button(window, "", 74, 0, 0, function() ns.DropsUI.Toggle(Run()) end, 20)
     window.loot:SetFrameLevel(top:GetFrameLevel() + 5)
