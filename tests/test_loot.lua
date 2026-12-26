@@ -33,6 +33,16 @@ end
 check(Loot.WeekStart(Loot.Week() + 1) == FAKE.resetAt, "the week ends at the game's weekly reset")
 check(Loot.Week(FAKE.resetAt - 1) == Loot.Week() and Loot.Week(FAKE.resetAt) == Loot.Week() + 1, "to the second")
 
+do
+    -- When the game won't say and never has: Tuesday 15:00 UTC, the Americas and Oceanic reset.
+    local f, was = C_DateAndTime.GetSecondsUntilWeeklyReset, ns.db.phase
+    C_DateAndTime.GetSecondsUntilWeeklyReset, ns.db.phase = function() end, nil
+    Tick(61)
+    check(os.date("!%a %H:%M", Loot.WeekStart(Loot.Week())) == "Tue 15:00", "the backup is the real reset: Tuesday 15:00 UTC")
+    C_DateAndTime.GetSecondsUntilWeeklyReset, ns.db.phase = f, was
+    Tick(61)
+end
+
 -- Outside a raid nothing starts.
 Raid("Ned Jones", "Bluey Heeler", "Bingo Heeler", "Chilli Heeler")
 check(#Loot.Sessions() == 0, "a raid group in town isn't a session")
@@ -44,6 +54,7 @@ FAKE.raid = true
 -- Session 1 of Hyjal.
 Enter("Hyjal Summit", 534)
 check(#Loot.Sessions() == 1 and #Week() == 1 and Week()[1].live, "inside with a raid: a session starts")
+Tick(3)
 check(RAID_INFO_ASKS > 0, "and the game is asked for the lockout")
 Loot.Add(Week()[1], "Bluey Heeler", "MAGE")
 Kill("Hyjal Summit", 7001, 534)

@@ -27,7 +27,8 @@ function Loot.Sessions() return (ns.testDB or ns.db).sessions end
 ---------------------------------------------------------------------------------------------------
 -- Weeks follow the game's weekly reset, so a raid the day before it counts with that week.
 
--- Where in the week the reset falls: from the game, else as last read, else Monday 00:00 UTC.
+-- Where in the week the reset falls: from the game, else as last read, else the
+-- Americas and Oceanic reset, Tuesday 15:00 UTC (7 am Pacific, Wednesday 1 am in Brisbane).
 local readAt
 local function Phase()
     local now = GetServerTime()
@@ -38,7 +39,7 @@ local function Phase()
         -- Whole minutes, so the second the game reports never moves a week.
         if s and s > 0 and s <= WEEK then ns.db.phase = math.floor(((now + s) % WEEK) / 60 + 0.5) * 60 % WEEK end
     end
-    return ns.db.phase or 4 * DAY
+    return ns.db.phase or 5 * DAY + 15 * 3600
 end
 function Loot.Week(at) return math.floor(((at or GetServerTime()) - Phase()) / WEEK) end
 function Loot.WeekStart(w) return w * WEEK + Phase() end
