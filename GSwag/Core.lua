@@ -90,10 +90,9 @@ end)
 -- Saved data, per account. Loot.lua describes a session.
 
 local DEFAULTS = {
-    schema = 1,
-    settings = { minimap = true, minimapAngle = 225, dropWindow = true, dropRares = false },
+    schema = 2,
+    settings = { minimap = true, minimapAngle = 225, dropWindow = true, dropRares = false, minusKey = "SHIFT" },
     window = {}, dropWindow = {},      -- where the two windows were dragged to
-    drops = {},                  -- loot waiting to be counted (Drops.lua)
     sessions = {},               -- oldest first
     errors = {},
 }

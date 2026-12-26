@@ -382,6 +382,9 @@ function IsSpellKnown(id) return FAKE.spells ~= nil and FAKE.spells[id] == true 
 function GetBuildInfo() return "1.60.1", "70790", "Nov 4 2026", 16001 end
 function debugstack() return "(stack)" end
 function InCombatLockdown() return FAKE.combat end
+function IsShiftKeyDown() return FAKE.held == "SHIFT" end
+function IsAltKeyDown() return FAKE.held == "ALT" end
+function IsControlKeyDown() return FAKE.held == "CTRL" end
 MEMORY_UPDATES = 0
 function UpdateAddOnMemoryUsage() MEMORY_UPDATES = MEMORY_UPDATES + 1 end
 function GetAddOnMemoryUsage(name) return FAKE.memoryKB or 1234 end

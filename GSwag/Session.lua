@@ -24,7 +24,7 @@ local function Start(raid, li)
         end
     end
     local s = { id = Loot.NewId(), r = raid, at = now, lt = now, mine = true, me = ns.Names.Me(), g = ns.Share.GuildNow(),
-        li = li, p = {}, e = {} }
+        li = li, p = {}, sg = {}, e = {} }
     list[#list + 1] = s
     return s
 end
@@ -51,9 +51,11 @@ function Session.Touch(boss)
     s = s or Start(raid)
     s.lt = GetServerTime()
     s.b = s.b or boss or nil
-    for _, p in ipairs(ns.Group.people) do s.p[p.name] = p.class or s.p[p.name] or "" end
+    for _, p in ipairs(ns.Group.people) do
+        s.p[p.name], s.sg[p.name] = p.class or s.p[p.name] or "", p.group
+    end
     if boss then ns.Fire("SHARE", s) end
-    if new then ns.Fire("LOOT") end
+    if new then ns.Fire("RAID"); ns.Fire("LOOT") end
     return s
 end
 
@@ -85,11 +87,6 @@ local function After(sec, fn) C_Timer.After(sec, function() ns.Safe(fn) end) end
 
 ns.Listen("GROUP", function() Session.Touch() end)
 ns.Listen("LOADED", function()
-    -- Sessions from the first test build (26 Dec 2026) had no IDs.
-    for _, s in ipairs(ns.db.sessions) do
-        if not s.id then s.id, s.mine = Loot.NewId(), true end
-        for _, x in ipairs(s.e) do x.k = x.k or Loot.NewId() end
-    end
     C_Timer.NewTicker(60, function() ns.Safe(Session.Touch) end)
 end)
 ns.OnEvent("PLAYER_ENTERING_WORLD", function() After(2, Session.Touch); After(5, Ask) end)

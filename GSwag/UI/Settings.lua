@@ -1,4 +1,4 @@
--- The Settings tab.
+-- The Settings page.
 local ADDON, ns = ...
 local L = ns.L
 local UI = ns.UI
@@ -6,7 +6,13 @@ local UI = ns.UI
 local Settings = {}
 ns.SettingsUI = Settings
 
+local KEYS = { "SHIFT", "ALT", "CTRL" }
+
 local page
+local function Label(y, label, hint)
+    UI.Text(page, label, "GameFontHighlight", 44, y - 6)
+    UI.Text(page, hint, "GameFontDisableSmall", 44, y - 23, UI.INNER_W - 60)
+end
 local function Check(y, key, label, hint)
     local c = CreateFrame("CheckButton", nil, page, "UICheckButtonTemplate")
     c:SetPoint("TOPLEFT", 14, y)
@@ -15,24 +21,32 @@ local function Check(y, key, label, hint)
         ns.db.settings[key] = self:GetChecked() and true or false
         ns.Fire("SETTINGS")
     end)
-    UI.Text(page, label, "GameFontHighlight", 44, y - 6)
-    UI.Text(page, hint, "GameFontDisableSmall", 44, y - 22, UI.INNER_W - 60)
+    Label(y, label, hint)
     c.key = key
     page.checks[#page.checks + 1] = c
 end
 
 function Settings.Build(parent)
-    page = UI.Box(parent, 0, 0, UI.INNER_W, 100)
-    page.checks = {}
+    page = UI.Box(parent, 0, 0, UI.INNER_W, 374)
+    page.checks, page.keys = {}, {}
     UI.Text(page, L.TAB_SETTINGS, "GameFontNormalLarge", 12, -10)
     Check(-40, "dropWindow", L.SET_WINDOW, L.SET_WINDOW_HINT)
     Check(-86, "dropRares", L.SET_RARES, L.SET_RARES_HINT)
     Check(-132, "minimap", L.SET_MINIMAP, L.SET_MINIMAP_HINT)
-    UI.Button(page, L.SET_CENTER, 220, 16, -184, function() UI.ResetPosition(); ns.DropsUI.ResetPosition() end)
+    Label(-182, L.SET_KEY, L.SET_KEY_HINT)
+    for i, key in ipairs(KEYS) do
+        page.keys[key] = UI.Button(page, L.KEYS[key], 70, 44 + (i - 1) * 74, -224, function()
+            ns.db.settings.minusKey = key
+            ns.Fire("SETTINGS")
+        end)
+    end
+    UI.Button(page, L.SET_CENTER, 200, 44, -264, function() UI.ResetPosition(); ns.DropsUI.ResetPosition() end)
     return page
 end
 
-function Settings.Refresh(h)
-    page:SetHeight(h)
+-- Returns the page's height.
+function Settings.Refresh()
     for _, c in ipairs(page.checks) do c:SetChecked(ns.db.settings[c.key]) end
+    for key, b in pairs(page.keys) do UI.Mark(b, ns.db.settings.minusKey == key) end
+    return 374
 end

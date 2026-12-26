@@ -1,30 +1,28 @@
 # G-Swag
 
-A small **WoW Forever** addon for raid leaders and officers: everyone in your raid with a **+1** button
-next to their name, so you can see who's had loot this week and who hasn't. It works
-for any raid.
+A small **WoW Forever** addon for a guild's raid leaders and officers: who has had raid loot this week, what
+they got, and every week before. Each character has one lockout per raid per week, so loot belongs to a
+player, a raid and a week, whichever officer ran it.
 
 Open it with `/gswag` or the minimap button.
 
-- **Roster**: the raid by group, straight from the game's raid screen (20 or 40 players). Once you're
-  inside the raid, click **+1** when someone gets a piece of loot. One click is one piece, whatever the
-  item is.
-- **New loot**: when someone in the raid receives an epic, a small window shows the item and who got it.
-  Click **+1** to count it, click the name first if it went to someone else, or **X** to skip it. It's on
-  the **New Loot** tab too, and the window can be turned off in **Settings**.
-- **Week and Session**: everyone's count for this raid lockout, and for the raiding you're doing now.
-- **+n**: loot from the week's other raids, each counted on its own. Click it to see which raids.
-- **Benched**: people who were in this raid earlier this week but aren't here now, and their loot.
-- **Loot Tracker**: the full list for each of the week's raids, and **-1** for a wrong click.
-- **History**: every past week. The count starts again by itself at the game's weekly reset.
+- **Raid**: the raid you're in, by group, with the items everyone has had from it this week, or **No loot
+  yet**. The list at the top picks another of the week's raids, yours or another officer's.
+- **+1** beside a name counts a piece of loot. If there's unassigned loot it asks which item they got, or
+  counts one without an item.
+- **-1**: hold Shift and every +1 becomes a -1. Alt or Ctrl instead, in **Settings**.
+- **Unassigned loot**: when someone in the raid receives an epic, a small window shows it. **+1** counts it
+  for them, **Someone else** picks who got it, **X** leaves it out. The Raid tab has the same list.
+- **+n other**: loot from the week's other raids.
+- **Benched**: people who were in this raid earlier this week but aren't here now.
+- **Click an item** to move it to someone else, mark it offspec (shown, not counted) or remove it.
+- **History**: everyone from every officer's raids, a week at a time, with a column per raid. Click a name
+  for everything that player has had. A new week starts by itself at the game's weekly reset.
 
-- **Shared with the other officers**: raids run by another officer count in the **+n** too, whoever gave
-  the loot. Two officers in one raid keep one count together.
-
-The totals are saved on your own PC. Raids with loot counted in them (who was there, who got what, who
-clicked) are shared with your guild's officers who have the addon, over hidden addon messages on the
-officer channel. Nobody else is sent anything. The addon posts nothing in chat and
-never counts loot by itself: only your clicks do.
+It's saved on your own PC. Raids you've pulled a boss in or counted loot in (who was there, what they
+received, who counted it) are shared with your guild's officers who have the addon, over hidden addon
+messages on the officer channel. Nobody else is sent anything. The addon posts nothing in chat and never
+counts loot by itself: only your clicks do.
 
 ## How it's made
 

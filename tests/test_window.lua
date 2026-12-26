@@ -3,152 +3,197 @@ GSwagDB = nil
 local ns = LoadAddon("GSwag", "GSwag")
 FireEvent("PLAYER_ENTERING_WORLD")
 Tick(1)
-local L, Loot = ns.L, ns.Loot
+local L, Loot, UI = ns.L, ns.Loot, ns.UI
 
 local function Plain(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
-local function Seen(text)
-    return find(function(o) return o._text and Plain(o._text) == text and o:IsVisible() end)
+local function Seen(text) return find(function(o) return o._text and Plain(o._text) == text and o:IsVisible() end) end
+local function Has(part) return find(function(o) return o._text and Plain(o._text):find(part, 1, true) and o:IsVisible() end) end
+local function Button(label, n)
+    return findAll(function(o) return o._kind == "Button" and Plain(o._text) == label and o:IsVisible() end)[n or 1]
 end
-local function Has(part)
-    return find(function(o) return o._text and Plain(o._text):find(part, 1, true) and o:IsVisible() end)
-end
-local function Click(label, n)
-    local hits = findAll(function(o) return o._kind == "Button" and Plain(o._text) == label and o:IsVisible() end)
-    assert(hits[n or 1], "no button " .. label .. " " .. (n or 1)):Click()
-end
--- The button with this label on someone's row (+1, -1, or a +n link).
-local function RowButton(name, label)
-    for _, fs in ipairs(findAll(function(o) return o._kind == "FontString" and Plain(o._text) == name and o:IsVisible() end)) do
-        local b = find(function(o)
-            return o._kind == "Button" and o._parent == fs._parent and o:IsVisible()
-                and (o._text == label or (o.text and Plain(o.text._text) == label and o.item and o.item.name == name))
-        end)
-        if b then return b end
-    end
-end
-local function Count(name, run)
-    for _, list in ipairs({ Loot.Rows(Loot.Runs(), run or Loot.Now(Loot.Runs())) }) do
-        for _, r in ipairs(list) do if r.name == name then return r.week end end
-    end
-end
+local function Click(label, n) assert(Button(label, n), "no button " .. label .. " " .. (n or 1)):Click() end
+-- Someone's row on the Raid tab.
+local function Row(name) return find(function(o) return o.plus and o.person and o.person.name == name and o:IsVisible() end) end
+local function Count(name, run) return (select(2, Loot.Of(run or Loot.Now(Loot.Runs()), name))) end
 local function Group(rows) SetRaid(rows); FireEvent("GROUP_ROSTER_UPDATE"); Tick(1) end
+local function Enter(name, id) FAKE.inside = { name, id }; FireEvent("PLAYER_ENTERING_WORLD"); Tick(3) end
+local function Hold(key) FAKE.held = key; FireEvent("MODIFIER_STATE_CHANGED", "LSHIFT", key and 1 or 0) end
+local function Drop(name, item) Loot.Got(Loot.Live(), name, "MAGE", item) end
+FAKE.items = { [279032] = "Dragon Axe", [17064] = "Dragon Shield", [278549] = "Dragon Hat" }
 
 SlashCmdList.GSWAG("")
-check(GSwagFrame:IsShown() and Seen(L.NOT_IN_RAID) and Seen(L.NO_RUN), "opens, and says you're not in a raid")
+check(GSwagFrame:IsShown() and Seen(L.NOT_IN_RAID) and Seen(L.NO_RAID), "opens, and says you're not in a raid")
 check(Seen(L.TITLE) and find(function(o) return o._atlas == "ui-character-info-honor-icon-horde-c60" end), "the title and the Horde sign")
-Click(L.TAB_LOOT)
-check(Seen(L.LIST_EMPTY), "the empty Loot Tracker tab says why")
-Click(L.TAB_ROSTER)
+check(Button(L.TAB_RAID) and Button(L.TAB_HISTORY) and not Has("Loot Tracker") and not Has("New Loot"), "two tabs and Settings, nothing else")
+Click(L.TAB_HISTORY)
+check(Seen(L.WEEK_EMPTY), "the empty History says why")
+Click(L.TAB_RAID)
 
 local rows = {}
 for i = 1, 20 do rows[i] = { name = "Raider S" .. string.char(96 + i), group = math.floor((i - 1) / 5) + 1, class = "MAGE" } end
 rows[1] = { name = "Bluey Heeler", group = 1, class = "WARRIOR" }
 Group(rows)
-check(Seen("Group 4") and not Seen("Group 5"), "a 20-player raid: four groups")
+check(Seen("Group 4") and not Seen("Group 5") and Seen(L.MY_GROUP), "a 20-player raid: four groups")
 check(#findAll(function(o) return o._text == L.PLUS and o:IsVisible() end) == 20, "a +1 beside all 20")
-check(not RowButton("Bluey Heeler", L.PLUS)._enabled, "in town +1 is off: there's no raid to count it for")
+check(not Row("Bluey Heeler").plus._enabled, "in town +1 is off: there's no raid to count it for")
 local small = GSwagFrame._h
 
-FAKE.inside = { "Hyjal Summit", 534 }
-FireEvent("PLAYER_ENTERING_WORLD")
-Tick(3)
-RowButton("Bluey Heeler", L.PLUS):Click()
-RowButton("Bluey Heeler", L.PLUS):Click()
-RowButton("Raider Sb", L.PLUS):Click()
-check(Count("Bluey Heeler") == 2, "inside the raid, +1 twice")
-check(Has("Hyjal Summit, ") and Has("Session 1, started"), "the totals say which raid, and the session shows")
-check(Seen(string.format(L.BENCHED, 0)) and not Seen(string.format(L.BENCHED, 0))._enabled, "nobody benched yet")
+Enter("Hyjal Summit", 534)
+check(Seen("Hyjal Summit") and Seen(string.format(L.NOW_SESSION, 1)) and #findAll(function(o) return Plain(o._text) == L.NO_LOOT_YET and o:IsVisible() end) == 20,
+    "inside: the raid I'm in, and nobody has loot yet")
+Row("Bluey Heeler").plus:Click()
+check(Count("Bluey Heeler") == 1 and not Seen(L.JUST_PLUS), "with nothing unassigned, +1 counts straight away")
+Row("Raider Sb").plus:Click()
+
+-- +1 with loot unassigned asks which item.
+Drop("Raider Sc", 279032)
+Tick(20)
+Drop("Bluey Heeler", 17064)
+check(GSwagFrame._h > small and Seen(string.format(L.UNASSIGNED_N, 2)), "unassigned loot shows along the bottom")
+Row("Bluey Heeler").plus:Click()
+check(Seen("What did Bluey Heeler get?") and #findAll(function(o) return o._text == L.GIVE and o:IsVisible() end) == 2, "+1 asks what they got")
+Click(L.GIVE, 1)
+check(Count("Bluey Heeler") == 2 and Loot.Of(Loot.Now(Loot.Runs()), "Bluey Heeler")[2].x.i == 17064, "their own item is first; Give counts it")
+check(not Seen(L.GIVE) and Seen(string.format(L.UNASSIGNED_N, 1)), "the menu closes and the item's no longer unassigned")
+Row("Raider Sd").plus:Click()
+Click(L.JUST_PLUS)
+check(Count("Raider Sd") == 1 and Seen(string.format(L.UNASSIGNED_N, 1)), "Just +1 counts one and leaves the loot unassigned")
+Row("Raider Se").plus:Click()
+Click(L.GIVE)
+check(Count("Raider Se") == 1 and Count("Raider Sc") == 0 and not Seen(L.UNASSIGNED_HINT), "an item someone else received can go to anyone; then the strip goes")
+check(GSwagFrame._h == small, "and the window is its old size")
+
+-- The key that makes it -1.
+Hold("ALT")
+check(not Button(L.MINUS), "another key does nothing")
+Hold("SHIFT")
+check(#findAll(function(o) return o._text == L.MINUS and o:IsVisible() end) == 20 and Seen(string.format(L.KEY_HELD, "Shift")), "Shift held: every +1 is a -1")
+check(not Row("Raider Sf").plus._enabled and Row("Raider Se").plus._enabled, "only for someone who has something")
+Row("Raider Se").plus:Click()
+check(Count("Raider Se") == 0 and Seen(string.format(L.UNASSIGNED_N, 1)), "one piece comes straight off, back to unassigned")
+Row("Bluey Heeler").plus:Click()
+check(Seen("Take which one off Bluey Heeler?") and Seen(L.NO_ITEM), "with more than one it asks which")
+Click(L.TAKE_OFF, 1)
+check(Count("Bluey Heeler") == 1 and Loot.Of(Loot.Now(Loot.Runs()), "Bluey Heeler")[1].x.i == 17064, "and takes that one")
+Hold(nil)
+check(not Button(L.MINUS) and #findAll(function(o) return o._text == L.PLUS and o._parent.person and o:IsVisible() end) == 20, "let go: +1 again")
+
+-- Click an item to fix it.
+local function Icon(name) return find(function(o) return o.it and o.edge and o:IsVisible() and o.it.x.w == name and o._parent.person end) end
+Icon("Bluey Heeler"):Click()
+check(Seen(L.FIX) and Has("Bluey Heeler, Hyjal Summit"), "a click on an item: fix it")
+Click(L.OFFSPEC)
+check(Count("Bluey Heeler") == 0 and Icon("Bluey Heeler") and Seen(L.OFFSPEC_SHORT), "offspec still shows, but doesn't count")
+Icon("Bluey Heeler"):Click()
+Click(L.SOMEONE_GOT)
+check(Seen("Who got Dragon Shield?"), "someone else got it: who?")
+Click("Raider Sg")
+check(Count("Raider Sg") == 1 and #Loot.Of(Loot.Now(Loot.Runs()), "Bluey Heeler") == 0, "it moves to them")
+Icon("Raider Sg"):Click()
+GSwagFrame._scripts.OnKeyDown(GSwagFrame, "ESCAPE")
+check(GSwagFrame:IsShown() and not Seen(L.FIX), "Escape closes the menu first, not the window")
+
+-- No loot yet.
+Click(string.format(L.NONE_YET, 17))
+check(Has(string.format(L.NONE_YET, 17)) and #findAll(function(o) return o.plus and o.person and o:IsVisible() end) == 20, "No loot yet keeps everyone in their group")
+Click(string.format(L.NONE_YET, 17))
 
 -- The next day someone sits out.
+Loot.Skip(Loot.Unassigned(Loot.Now(Loot.Runs()))[1])
 FAKE.inside = nil
 Tick(86400, 60)
+check(Seen(L.MY_GROUP), "out of the raid the next day, the next raid isn't known yet")
 rows[2] = { name = "Raider New", group = 1, class = "ROGUE" }
 Group(rows)
-FAKE.inside = { "Hyjal Summit", 534 }
-FireEvent("PLAYER_ENTERING_WORLD")
-Tick(3)
+Enter("Hyjal Summit", 534)
 FireEvent("ENCOUNTER_START", 1, "Boss")
-check(Has("Session 2, started"), "the second session")
-check(not Seen("Raider Sb"), "who isn't here isn't in the raid's list")
+check(Seen(string.format(L.NOW_SESSION, 2)), "the second session")
+check(not Row("Raider Sb"), "who isn't here isn't in a group")
 Click(string.format(L.BENCHED, 1))
-check(Seen("Raider Sb") and Seen(L.BENCHED_TITLE), "the Benched button shows them")
-Click(L.TAB_LOOT)
-check(RowButton("Raider Sb", L.MINUS) and Seen("1 of 2") and Seen(L.BENCH_BACK), "on the Loot Tracker tab too, with their loot and 1 of 2 sessions")
-Click(L.BENCH_BACK)
-check(not Seen("Raider Sb") and Seen("Bluey Heeler") and Seen("2 of 2"), "and back to the raid")
-RowButton("Bluey Heeler", L.MINUS):Click()
-check(Count("Bluey Heeler") == 1, "-1 on the Loot Tracker tab")
-check(RowButton("Raider Sc", L.MINUS)._enabled == false, "no -1 for someone with nothing")
-check(Seen("1-12 of 20"), "a long list says how much there is")
-Click("v")
-check(Seen("Raider St"), "and pages down to the last raider")
+check(Row("Raider Sb") and Seen(string.format(L.BENCHED_HINT, "Hyjal Summit")) and not Seen("Group 1"), "the Benched button shows them")
+Row("Raider Sb").plus:Click()
+check(Count("Raider Sb") == 2, "with a +1 too")
+Click(string.format(L.BENCHED, 1))
+check(not Row("Raider Sb") and Row("Bluey Heeler"), "and back to the raid")
 
--- Another raid the same week: +n, and the way through it.
-FAKE.inside = { "Onyxia's Lair", 249 }
-FireEvent("PLAYER_ENTERING_WORLD")
-Tick(3)
-Click(L.TAB_ROSTER)
-check(Count("Bluey Heeler") == 0 and RowButton("Bluey Heeler", "+1") ~= nil, "Onyxia starts at zero, with +1 from Hyjal beside it")
-local link = find(function(o) return o._kind == "Button" and o.item and o.item.name == "Bluey Heeler" and o.text and o:IsVisible() end)
-link:Click()
-check(Seen(string.format(L.OTHER_TITLE, "Bluey Heeler")) and #findAll(function(o) return o._text == "Hyjal Summit" and o:IsVisible() end) == 2,
-    "clicking the +n lists the other raids' loot (the raid button and one piece)")
-local views = findAll(function(o) return o._text == L.VIEW and o:IsVisible() end)
-views[1]:Click()
-check(Has("Hyjal Summit  2 pieces of loot, 2 sessions"), "View opens that raid")
+-- Another raid the same week, and picking between them.
+Row("Bluey Heeler").plus:Click()
+Enter("Onyxia's Lair", 249)
+FireEvent("ENCOUNTER_START", 1, "Boss")
+check(Count("Bluey Heeler") == 0 and Plain(Row("Bluey Heeler").other.text._text) == "+1 other", "Onyxia starts at nothing, with +1 other from Hyjal")
+local function Pick(text)
+    find(function(o) return o._kind == "Button" and o:IsVisible() and o._children == nil and o._w == 236 end):Click()
+    local b = find(function(o) return o._kind == "Button" and o.sub and o.on and o.name and o:IsVisible() and Plain(o.name._text) == text end)
+    assert(b, "not in the raid list: " .. text):Click()
+end
+Pick("Hyjal Summit")
+check(Has("Your raid, ") and Count("Raider Sb", UI and Loot.Find(Loot.Runs(), ns.db.sessions[1].id)) == 2, "the list picks another of the week's raids")
+Row("Raider Sf").plus:Click()
+check(Count("Raider Sf") == 0 and Count("Raider Sf", Loot.Find(Loot.Runs(), ns.db.sessions[1].id)) == 1, "+1 there goes to the raid that's showing")
+Pick("Onyxia's Lair")
+check(Seen(string.format(L.NOW_SESSION, 1)), "and back to the one I'm in")
+
+-- Another officer's raids, two of the same one.
+local now = GetServerTime()
+for i, who in ipairs({ "Bea Officer", "Cat Leader" }) do
+    local s = { id = "9-" .. i, me = who, g = "The Good Sorts", r = "Barrow Deeps", li = 50 + i, at = now - 7200, lt = now - 3600, b = true, p = {}, sg = {}, e = {} }
+    for k = 1, 10 do s.p["Other " .. string.char(64 + i) .. string.char(96 + k)] = "PRIEST"; s.sg["Other " .. string.char(64 + i) .. string.char(96 + k)] = k > 5 and 2 or 1 end
+    ns.db.sessions[#ns.db.sessions + 1] = s
+end
+Pick("Barrow Deeps")
+check(Row("Other Aa") ~= nil or Row("Other Ba") ~= nil, "another officer's raid, by group")
+check(Has("Bea Officer, ") or Has("Cat Leader, "), "says whose it was")
+check(Seen("Group 4") ~= nil and not Row("Bluey Heeler"), "without my own raid's people")
+Enter("Hyjal Summit", 534)
+Tick(1)
+
+-- History.
+Click(L.TAB_HISTORY)
+check(Seen(L.THIS_WEEK) and Seen("Barrow Deeps") and Seen("Hyjal Summit") and Seen("Onyxia's Lair") and Has(" players, 3 raids"), "History opens on this week, a column per raid")
+local first = find(function(o) return o.row and o.cells and o:IsVisible() end)
+check(first.row.name == "Raider Sb" and Plain(first.total._text) == "2", "most loot first")
+
+local function Head(text) return find(function(o) return o._kind == "Button" and o.key and o.text and Plain(o.text._text) == text and o:IsVisible() end) end
+assert(Head(L.COL_PLAYER)):Click()
+check(find(function(o) return o.row and o.cells and o:IsVisible() end).row.name == "Bluey Heeler", "a heading sorts by it")
+Head(L.COL_TOTAL):Click()
+find(function(o) return o.row and o.cells and o:IsVisible() end).name:Click()
+check(Seen("Raider Sb") and Seen(string.format(L.PLAYER_SUM, 2, 2) .. " " .. string.format(L.PLAYER_LAST, UI.Date(GetServerTime()))) and Has("Added by "),
+    "a click on a player: everything they've had")
 Click(L.BACK)
-check(Seen(string.format(L.OTHER_TITLE, "Bluey Heeler")), "Back goes to the player")
-Click(L.BACK)
-check(Has("Onyxia's Lair  0 pieces") and not Seen(L.BACK), "and Back again to the raid going on")
-Click("Hyjal Summit")
-check(Has("Hyjal Summit  2 pieces"), "the week's raids are buttons along the top")
-RowButton("Bluey Heeler", L.PLUS):Click()
-check(Count("Bluey Heeler", Loot.ThisWeek(Loot.Runs())[2]) == 2 and Count("Bluey Heeler") == 0, "+1 there goes to the raid that's showing")
+check(Seen(L.COL_TOTAL), "and back to the week")
 
 -- The weekly reset.
 FAKE.inside = nil
-check(Seen(L.HISTORY_EMPTY), "no history yet")
 Tick(7 * 86400, 600)
-ns.UI.Refresh()
-check(Has("Top: Bluey Heeler (2)") and not Seen(L.HISTORY_EMPTY), "a week later it's in the history")
-Click(L.VIEW)
-check(Seen("Raider Sb") and Seen("Bluey Heeler") and not RowButton("Bluey Heeler", L.MINUS), "a past raid: everyone in one list, read only")
-Click(L.TAB_LOOT)
-check(Seen(L.NO_RUN), "and this week starts empty")
-
-for w = 1, 4 do
-    local at = GetServerTime() - w * 7 * 86400
-    table.insert(ns.db.sessions, { id = Loot.NewId(), mine = true, r = "Barrow Deeps", at = at, lt = at + 60, b = true, p = { ["Ned Jones"] = "SHAMAN" },
-        e = { { w = "Ned Jones", c = "SHAMAN", t = at } } })
-end
-ns.UI.Refresh()
-Click(L.ALL_WEEKS)
-check(Seen(L.PAST_WEEKS), "All weeks")
-Click(L.VIEW, 1)
-Click(L.BACK)
-check(Seen(L.PAST_WEEKS), "Back from a week goes to the list it came from")
+UI.Refresh()
+check(Seen(L.WEEK_EMPTY), "a week later this week starts empty")
+local past = find(function(o) return o.wk and o.on and o:IsVisible() end)
+past:Click()
+check(Seen("Raider Sb") and Has("3 raids") and not Seen(L.COL_SESSION), "and last week is down the left")
+local icon = find(function(o) return o.it and o.edge and o:IsVisible() end)
+icon:Click()
+Click(L.REMOVE)
+check(#ERRORS == 0, "old weeks can be fixed too")
 
 -- 40 players: eight groups and a taller window.
-Click(L.TAB_ROSTER)
+Click(L.TAB_RAID)
 for i = 21, 40 do rows[i] = { name = "Raider T" .. string.char(76 + i), group = math.floor((i - 1) / 5) + 1, class = "ROGUE" } end
 Group(rows)
-FAKE.inside = { "Onyxia's Lair", 249 }
-FireEvent("PLAYER_ENTERING_WORLD")
-Tick(3)
+Enter("Onyxia's Lair", 249)
 check(Seen("Group 8") and GSwagFrame._h > small, "a 40-player raid: eight groups")
-check(Has("more: see Loot Tracker"), "the side list says how many don't fit")
 
 -- Opening, clicking and closing in a fight.
 FAKE.combat, FAKE.hideNames = true, true
 FireEvent("PLAYER_REGEN_DISABLED")
-RowButton("Bluey Heeler", L.PLUS):Click()
+Row("Bluey Heeler").plus:Click()
 check(Count("Bluey Heeler") == 1, "+1 works in a fight")
 GSwagFrame._scripts.OnKeyDown(GSwagFrame, "W")
 check(GSwagFrame:IsShown() and GSwagFrame._propagate == true, "keys still reach the game")
 GSwagFrame._scripts.OnKeyDown(GSwagFrame, "ESCAPE")
 check(not GSwagFrame:IsShown(), "Escape closes it")
 SlashCmdList.GSWAG("")
-check(RowButton("Bluey Heeler", L.PLUS) ~= nil, "opened again in the fight: the raid's still there")
+check(Row("Bluey Heeler") ~= nil, "opened again in the fight: the raid's still there")
 for _, fn in ipairs({ "GetInstanceInfo", "GetNumSavedInstances", "GetSavedInstanceInfo", "UnitFactionGroup" }) do
     local real = _G[fn]
     FAKE.saved = { { "Onyxia's Lair", 5, 249 } }
@@ -169,13 +214,19 @@ check(not GSwagFrame:IsShown() and PanelManagerCalls == 0, "the X closes it with
 SlashCmdList.GSWAG("")
 local real = ns.db.sessions
 local before, n = Count("Bluey Heeler"), #real
+local sent = #SENT
 Click("Test raid: 20")
-RowButton("Bluey Quokka", L.PLUS):Click()
-check(Count("Bluey Quokka") > 0 and Has("Session 2, started"), "a test raid, in its second session")
+local had = Count("Bluey Quokka")
+Row("Bluey Quokka").plus:Click()
+check(Count("Bluey Quokka") == had + 1 and Seen(string.format(L.NOW_SESSION, 2)), "a test raid, in its second session")
 Tick(120)
 FireEvent("ENCOUNTER_START")
+check(#SENT == sent, "nothing of it is sent")
+Click("Test raid: 40")
+Click(L.TAB_HISTORY)
+check(Has("scroll for more"), "a long list says how much there is")
 Click("Test raid off")
-check(ns.testDB == nil and #real == n and Count("Bluey Heeler") == before, "stays out of the real counts")
+check(ns.testDB == nil and #real == n and Count("Bluey Heeler") == before, "it stays out of the real counts")
 
 SlashCmdList.GSWAG("minimap")
 check(not GSwagMinimapButton:IsShown(), "/gswag minimap hides the button")

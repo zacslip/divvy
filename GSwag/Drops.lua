@@ -1,32 +1,13 @@
--- Loot waiting to be counted. When someone in my raid receives an epic, it waits in a list with their name
--- until an officer counts it (one click) or skips it. Nothing here counts loot by itself.
---   drop = { k = ID, s = the session's ID, w = who, c = class, i = item ID, n = item name, q = quality, t }
--- Shown by the loot window and the New Loot tab (UI/Drops.lua).
+-- Reads the game's loot lines. When someone in my raid receives an epic it goes on the unassigned list
+-- (Loot.Got). Nothing here counts loot: an officer's click does.
 local ADDON, ns = ...
-local Public, Loot = ns.Public, ns.Loot
+local Public = ns.Public
 
 local Drops = {}
 ns.Drops = Drops
 
 local EPIC, RARE = 4, 3
 local MATERIAL = { [5] = true, [7] = true }      -- item classes: reagents and trade goods (Nexus Crystals)
-local MAX = 40
-
--- What's waiting, oldest first. Anything older than a session's gap is dropped.
-function Drops.List()
-    local list, now = (ns.testDB or ns.db).drops, GetServerTime()
-    for i = #list, 1, -1 do if now - list[i].t > Loot.GAP then table.remove(list, i) end end
-    return list
-end
-
-local function Remove(drop)
-    local list = Drops.List()
-    for i, d in ipairs(list) do if d == drop then table.remove(list, i) return true end end
-    return false
-end
-
----------------------------------------------------------------------------------------------------
--- The game's loot line: "Bluey Heeler receives loot: [Item]."
 
 -- The game's own text as a pattern: each %s captures, %d is a number.
 local function Pattern(text)
@@ -34,6 +15,7 @@ local function Pattern(text)
     return "^" .. p:gsub("%%s", "(.+)"):gsub("%%d", "%%d+") .. "$"
 end
 local others, mine
+-- "Bluey Heeler receives loot: [Item]." -> who, link
 local function Read(text)
     if not others then
         others, mine = {}, {}
@@ -84,16 +66,10 @@ end
 
 -- Someone received an item in the session s.
 function Drops.Got(s, who, link)
-    local id, name = tonumber(link:match("|Hitem:(%d+)")), link:match("|h%[(.-)%]|h")
-    if not id or not Wanted(id, Quality(link)) then return nil end
-    local list = Drops.List()
-    if #list >= MAX then table.remove(list, 1) end
+    local id = tonumber(link:match("|Hitem:(%d+)"))
+    if not id or not Wanted(id, Quality(link)) then return end
     local w, c = Member(who)
-    local drop = { k = Loot.NewId(), s = s.id, w = w, c = c or s.p[w], i = id, n = name, q = Quality(link), t = GetServerTime() }
-    list[#list + 1] = drop
-    ns.Fire("DROP", drop)
-    ns.Fire("LOOT")
-    return drop
+    ns.Loot.Got(s, w, c or s.p[w], id)
 end
 
 ns.OnEvent("CHAT_MSG_LOOT", function(text)
@@ -103,57 +79,4 @@ ns.OnEvent("CHAT_MSG_LOOT", function(text)
     if not who or not link:find("|Hitem:", 1, true) then return end
     local s = ns.Session.Touch()                 -- nil outside a raid, and in a test raid
     if s then Drops.Got(s, who, link) end
-end)
-
----------------------------------------------------------------------------------------------------
--- The clicks
-
--- The run a drop belongs to.
-local function RunOf(drop)
-    for _, run in ipairs(Loot.Runs()) do
-        for _, s in ipairs(run.s) do
-            for _, part in ipairs(s.parts) do if part.id == drop.s then return run end end
-        end
-    end
-end
-
--- Count it for whoever it's down for now.
-function Drops.Count(drop)
-    local run = RunOf(drop)
-    if run and Remove(drop) then Loot.Add(run, drop.w, drop.c, drop.i) end
-end
-function Drops.Skip(drop)
-    if Remove(drop) then ns.Fire("LOOT") end
-end
--- It went to someone else (traded, or handed out by the master looter).
-function Drops.Give(drop, name, class)
-    drop.w, drop.c = name, class
-    ns.Fire("LOOT")
-end
-
--- What this player has waiting in this run (the oldest), or nil.
-function Drops.For(run, name)
-    if not run then return nil end
-    for _, d in ipairs(Drops.List()) do
-        if d.w == name then
-            for _, s in ipairs(run.s) do
-                for _, part in ipairs(s.parts) do if part.id == d.s then return d end end
-            end
-        end
-    end
-end
--- A +1 beside a name: counts what they have waiting, so using both never counts one piece twice.
-function Drops.Plus(run, name, class)
-    local drop = Drops.For(run, name)
-    if drop then Drops.Count(drop) else Loot.Add(run, name, class) end
-end
-
--- Another officer in the raid counted it first: it's done here too.
-ns.Listen("ADDED", function(_, x)
-    if not x.i then return end
-    local found
-    for _, d in ipairs(Drops.List()) do
-        if d.i == x.i and x.t >= d.t - 60 and (not found or (d.w == x.w and found.w ~= x.w)) then found = d end
-    end
-    if found then Drops.Skip(found) end
 end)

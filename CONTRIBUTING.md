@@ -8,9 +8,9 @@ python tests/run.py        # every test
 python tools/install.py    # tests, then copies the addon into the game (see the top of the file)
 ```
 
-A copy installed from source has three extra buttons above the window: **Test raid: 20**, **Test raid:
-40** and **Test raid off**. They show a made-up raid with its own loot, kept apart from the real totals.
-The CurseForge build leaves them out (`Dev.lua`).
+A copy installed from source has extra buttons under the window: **Test raid: 20**, **Test raid: 40**, **Fake
+loot**, **Loot window** and **Test raid off**. They show a made-up raid with its own loot, kept apart from the
+real lists and never shared. The CurseForge build leaves them out (`Dev.lua`).
 
 ## Files
 
@@ -19,12 +19,16 @@ The CurseForge build leaves them out (`Dev.lua`).
 | `Strings.lua` | Every piece of text the player reads. |
 | `Core.lua` | Saved data, events, the error catcher, `/gswag`. |
 | `Names.lua` | One name per player ("First Surname"), however the game writes it. |
-| `Loot.lua` | The count: weeks, sessions, each raid's run, +1 and -1. |
+| `Loot.lua` | Who got what: weeks, raids, and every change (give, take off, offspec, skip). |
 | `Group.lua` | Who's in the raid and in which group. |
 | `Session.lua` | Notices raiding: starts and extends sessions, reads the lockout ID. |
-| `Share.lua` | Shares counts between officers. The only file that sends or receives. |
-| `Drops.lua` | Loot waiting to be counted, read from the game's loot lines. |
-| `UI/` | The window (`Window.lua`), the Loot Tracker tab (`Lists.lua`), the minimap button. |
+| `Share.lua` | Shares raids between officers. The only file that sends or receives. |
+| `Drops.lua` | Reads the game's loot lines into the unassigned loot. |
+| `UI/Widgets.lua` | The shared pieces: buttons, item icons, class names. |
+| `UI/Menus.lua` | The small menus: which item, take which off, fix, pick a player. |
+| `UI/Raid.lua`, `UI/History.lua`, `UI/Settings.lua` | The pages. |
+| `UI/Drops.lua` | The loot window. |
+| `UI/Window.lua`, `UI/Minimap.lua` | The main window and the minimap button. |
 | `Dev.lua` | The test raids. |
 
 ## The rules
@@ -35,7 +39,7 @@ and what WoW Forever allows. `tests/test_rules.lua` checks most of them.
 - **No automation.** Only the player's own click adds, removes or resets loot. No chat lines.
 - **No workarounds.** If the game blocks or hides something, we go without it.
 - **Free and readable.** Plain Lua, no adverts or donation asks in game.
-- **Player data stays put.** Nothing is sent to anyone.
+- **Player data stays with the officers.** `Share.lua` sends to the guild's officer channel and nowhere else.
 - **Never touch Blizzard's globals or panels**: no `UISpecialFrames`, no `ShowUIPanel` / `HideUIPanel`,
   no hooks, no game pop-ups, no combat log.
 - **Secret values**: in a fight the game hides some answers (names too), and even comparing one is an

@@ -5,6 +5,7 @@ local L = ns.L
 local UI = {}
 ns.UI = UI
 
+UI.INNER_W = 774                 -- the pages' width: two groups side by side
 UI.ICON = "Interface\\AddOns\\GSwag\\Media\\icon"
 
 -- Blizzard's frame template closes through its panel system, which is blocked in combat and taints
@@ -86,43 +87,159 @@ function UI.ClassIcon(parent, x, y, size)
     return t
 end
 
--- An item: its icon, its name in its quality's colour, and the game's own tooltip. w = the name's room
--- (nil: just the icon). item.Set(id, name, quality): name and quality only until the game has them.
-local QUALITY = { [2] = "|cff1eff00", [3] = "|cff0070dd", [4] = "|cffa335ee", [5] = "|cffff8000" }
-function UI.Item(parent, x, y, size, w)
-    local b = CreateFrame("Frame", nil, parent)
+local QUALITY = { [2] = { 0.12, 1, 0 }, [3] = { 0, 0.44, 0.87 }, [4] = { 0.64, 0.21, 0.93 }, [5] = { 1, 0.5, 0 } }
+local WHITE = { 1, 1, 1 }
+
+-- What the game says about an item: name, quality. It asks for one it hasn't loaded yet (the window redraws
+-- when it arrives), and until then the name is "Item 123".
+function UI.ItemInfo(id)
+    if not id then return L.NO_ITEM, 1 end
+    local n, _, q = (C_Item.GetItemInfo or GetItemInfo)(id)
+    n, q = ns.Public(n, "string"), ns.Public(q, "number")
+    if not n and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+    return n or string.format(L.ITEM_LOADING, id), q or 4
+end
+function UI.ItemName(id)
+    local name, q = UI.ItemInfo(id)
+    local c = QUALITY[q] or WHITE
+    return string.format("|cff%02x%02x%02x%s|r", c[1] * 255, c[2] * 255, c[3] * 255, name)
+end
+
+-- A piece of loot as an icon with the game's own item tooltip. Click: fix it. b.Set(piece or nil).
+-- plain = no click (it's in a list with its own buttons).
+function UI.Piece(parent, x, y, size, plain)
+    local b = CreateFrame("Button", nil, parent)
     b:SetPoint("TOPLEFT", x, y)
-    b:SetSize(size + (w and w + 6 or 0), size)
-    b:EnableMouse(true)
-    b.icon = UI.ClassIcon(b, 0, 0, size)
-    if w then
-        b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        b.text:SetPoint("LEFT", size + 6, 0)
-        b.text:SetWidth(w)
-        b.text:SetJustifyH("LEFT")
-        b.text:SetWordWrap(false)
-    end
-    function b.Set(id, name, quality)
-        b.id = id
-        b:SetShown(id ~= nil)
-        if not id then return end
-        local icon = C_Item.GetItemIconByID and ns.Public(C_Item.GetItemIconByID(id))
-        b.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-        if not b.text then return end
-        local n, _, q = (C_Item.GetItemInfo or GetItemInfo)(id)
-        n, q = ns.Public(n, "string") or name, ns.Public(q, "number") or quality or 4
-        if not n and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
-        b.text:SetText((QUALITY[q] or "|cffffffff") .. (n or string.format(L.ITEM_LOADING, id)) .. "|r")
+    b:SetSize(size, size)
+    b.edge = b:CreateTexture(nil, "BORDER")
+    b.edge:SetPoint("TOPLEFT", -1, 1)
+    b.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetAllPoints()
+    b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    b.os = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.os:SetPoint("CENTER")
+    function b.Set(it)
+        b.it = it
+        b:SetShown(it ~= nil)
+        if not it then return end
+        local id = it.x.i
+        local _, q = UI.ItemInfo(id)
+        local c = QUALITY[q] or WHITE
+        b.edge:SetColorTexture(c[1], c[2], c[3], it.x.o and 0.4 or 1)
+        local icon = id and C_Item.GetItemIconByID and ns.Public(C_Item.GetItemIconByID(id))
+        b.icon:SetTexture(icon or (id and "Interface\\Icons\\INV_Misc_QuestionMark") or UI.ICON)
+        b.icon:SetAlpha(it.x.o and 0.4 or 1)
+        b.os:SetText(it.x.o and L.OFFSPEC_SHORT or "")
     end
     b:SetScript("OnEnter", function(self)
+        if not self.it then return end
+        local x = self.it.x
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        local ok = GameTooltip.SetItemByID and pcall(GameTooltip.SetItemByID, GameTooltip, b.id)
-        if not ok then pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. b.id) end
+        if x.i then
+            local ok = GameTooltip.SetItemByID and pcall(GameTooltip.SetItemByID, GameTooltip, x.i)
+            if not ok then pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. x.i) end
+        else
+            GameTooltip:AddLine(L.NO_ITEM, 1, 0.82, 0)
+        end
+        if x.a == "a" then
+            if x.o then GameTooltip:AddLine(L.OFFSPEC, 1, 0.82, 0) end
+            if x.by then GameTooltip:AddLine(string.format(L.ADDED_BY, x.by), 0.6, 0.6, 0.6) end
+            if not plain then GameTooltip:AddLine(L.CLICK_FIX, 0.6, 0.6, 0.6) end
+        end
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    if not plain then b:SetScript("OnClick", function(self) ns.Safe(UI.Fix, self.it, self) end) end
     b:Hide()
     return b
+end
+
+-- A row of someone's pieces: as many as fit in max, then "...". r.Set(list, size, left, room, top).
+function UI.PieceRow(parent, x, y, max)
+    local r = { b = {}, more = UI.Text(parent, "", "GameFontDisableSmall", x, y - 3) }
+    for i = 1, max do r.b[i] = UI.Piece(parent, x, y, 18) end
+    function r.Set(list, size, left, room, top)
+        size, left, room, top = size or 18, left or x, room or max, top or y
+        list = list or {}
+        local cut = #list > room
+        for i, b in ipairs(r.b) do
+            local at = left + (i - 1) * (size + 5)
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", at, top)
+            b:SetSize(size, size)
+            b.Set(i <= (cut and room - 1 or room) and list[i] or nil)
+        end
+        r.more:ClearAllPoints()
+        r.more:SetPoint("TOPLEFT", left + (room - 1) * (size + 5) + 2, y - 3)
+        r.more:SetText(cut and "+" .. (#list - room + 1) or "")
+    end
+    return r
+end
+
+-- A dark box over the window (the menus and the raid list).
+function UI.Panel(parent, w, name)
+    local m = CreateFrame("Frame", name, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    m:SetSize(w, 100)
+    m:SetFrameStrata("DIALOG")
+    m:SetClampedToScreen(true)
+    m:EnableMouse(true)
+    if m.SetBackdrop then
+        m:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+        m:SetBackdropColor(0.05, 0.04, 0.04, 1)
+        m:SetBackdropBorderColor(0.75, 0.58, 0.28, 1)
+    end
+    m:Hide()
+    return m
+end
+function UI.CloseX(frame, onClick)
+    local c = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+    c:SetPoint("TOPRIGHT", 0, 0)
+    c:SetSize(26, 26)
+    c:SetScript("OnClick", onClick or function() frame:Hide() end)       -- (never Blizzard's own panel code)
+    frame.CloseButton = c
+    return c
+end
+-- A button that's one of a few: a gold line under the chosen one.
+function UI.Mark(b, on)
+    if not b.sel then
+        b.sel = b:CreateTexture(nil, "OVERLAY")
+        b.sel:SetColorTexture(1, 0.82, 0, 1)
+        b.sel:SetPoint("BOTTOMLEFT", 8, 2)
+        b.sel:SetPoint("BOTTOMRIGHT", -8, 2)
+        b.sel:SetHeight(2)
+    end
+    b.sel:SetShown(on)
+    if on then b:LockHighlight() else b:UnlockHighlight() end
+end
+function UI.Fill(parent, x, y, w, h, r, g, b, a)
+    local t = parent:CreateTexture(nil, "BACKGROUND")
+    t:SetPoint("TOPLEFT", x, y)
+    t:SetSize(w, h)
+    t:SetColorTexture(r, g, b, a)
+    return t
+end
+
+-- A window dragged by the player: where it is, kept by its top left corner so it grows downwards.
+function UI.Movable(frame, key, place)
+    frame:SetClampedToScreen(true)
+    frame:SetMovable(true)
+    frame:EnableMouse(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", frame.StartMoving)
+    local function Place()
+        local at = ns.db[key]
+        frame:ClearAllPoints()
+        if at.left and at.top then frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at.left, at.top) else place() end
+    end
+    frame:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        ns.db[key].left, ns.db[key].top = self:GetLeft(), self:GetTop()
+        Place()
+    end)
+    Place()
+    return function() wipe(ns.db[key]); Place() end
 end
 
 -- A name in its class colour, grey when offline.
@@ -141,6 +258,13 @@ function UI.Moment(t) return date("%a", t) .. " " .. UI.Day(t) .. ", " .. UI.Clo
 function UI.WeekDates(w)
     return UI.Day(ns.Loot.WeekStart(w)) .. " - " .. UI.Day(ns.Loot.WeekStart(w + 1) - 12 * 3600)
 end
+function UI.Date(t) return date("%a", t) .. " " .. UI.Day(t) end
 -- A count, with zeros faded.
 function UI.Count(n) return n > 0 and tostring(n) or ns.GREY .. "0|r" end
 function UI.Pieces(n) return n == 1 and L.PIECE or string.format(L.PIECES, n) end
+UI.GREEN, UI.BLUE, UI.RED = "|cff40c040", "|cff66bbff", "|cffff6060"
+
+-- Is the key held that turns +1 into -1?
+local HELD = { SHIFT = IsShiftKeyDown, ALT = IsAltKeyDown, CTRL = IsControlKeyDown }
+function UI.MinusHeld() return HELD[ns.db.settings.minusKey]() == true end
+function UI.KeyName() return L.KEYS[ns.db.settings.minusKey] end

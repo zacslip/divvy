@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: G-Swag
-## Notes: For raid leaders and officers: everyone in the raid with a +1 button, loot totals, and past weeks.
+## Notes: Guild raid loot: who's had what this week, and every week before.
 ## Author: zacslip
 ## Version: 0.1.0
 ## SavedVariables: GSwagDB
@@ -20,8 +20,10 @@ Drops.lua
 Dev.lua
 #@end-do-not-package@
 UI\Widgets.lua
-UI\Lists.lua
+UI\Menus.lua
 UI\Drops.lua
+UI\Raid.lua
+UI\History.lua
 UI\Settings.lua
 UI\Window.lua
 UI\Minimap.lua

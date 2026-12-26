@@ -1,0 +1,340 @@
+-- The Raid tab: one of this week's raids by group, what everyone has had from it, +1 (or -1 with the key held),
+-- and the loot nobody has been given yet. It opens on the raid I'm in; the list at the top picks another.
+local ADDON, ns = ...
+local L = ns.L
+local UI, Loot, Group = ns.UI, ns.Loot, ns.Group
+
+local Raid = {}
+ns.RaidUI = Raid
+
+local GROUP_W, GAP = 384, 6
+local HEAD, STRIP = 28, 74
+-- Four groups (up to 20 players) or eight: row height, box height, icon size.
+local SMALL = { groups = 4, row = 27, box = 170, icon = 18, y = -1 }
+local BIG = { groups = 8, row = 19, box = 126, icon = 14, y = -3 }
+for _, m in ipairs({ SMALL, BIG }) do m.h = m.groups / 2 * (m.box + GAP) - GAP end
+local MAX_RAIDS, BENCH_ROW = 12, 27
+
+local page
+local picked                     -- a session's ID in the raid picked from the list; nil: the raid I'm in
+local view                       -- nil, "bench", or "none" (only who has no loot yet stands out)
+local benchFirst = 1
+
+---------------------------------------------------------------------------------------------------
+-- What's showing
+
+-- The runs, the one showing (nil: my raid group before it's inside, or nothing yet), and who's in it.
+local function Now()
+    local runs = Loot.Runs()
+    local run = picked and Loot.Find(runs, picked)
+    if picked and not run then picked = nil end
+    if not run then
+        run = Loot.Now(runs)
+        -- In a raid group but not inside: the next raid isn't known yet, and the last one isn't it.
+        if Group.raid and #Group.people > 0 and not (run and run.live) then run = nil end
+    end
+    local people
+    if Group.raid and #Group.people > 0 and (run == nil or run.live) then people = Group.people else people = Loot.People(run) end
+    return runs, run, people
+end
+local function Run() return (select(2, Now())) end
+
+function Raid.ShowCurrent() picked, view = nil, nil end
+function Raid.ShowsLive() local run = Run() return run ~= nil and run.live == true end
+
+local function Where(run)
+    if run.live then return L.NOW end
+    if run.mine or not run.by then return string.format(L.LAST_MINE, UI.Date(run.s[1].at)) end
+    return string.format(L.BY_OFFICER, run.by, UI.Date(run.s[1].at))
+end
+
+---------------------------------------------------------------------------------------------------
+-- The list of raids
+
+local list
+local function ListBuild()
+    list = UI.Panel(page, 340)
+    list.rows = {}
+    for i = 1, MAX_RAIDS do
+        local b = CreateFrame("Button", nil, list)
+        b:SetPoint("TOPLEFT", 5, -6 - (i - 1) * 28)
+        b:SetSize(330, 27)
+        b.on = UI.Fill(b, 0, 0, 330, 27, 1, 0.82, 0, 0.16)
+        local hl = b:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints()
+        hl:SetColorTexture(1, 0.82, 0, 0.12)
+        b.name = UI.Text(b, "", "GameFontHighlight", 8, -7, 136)
+        b.sub = UI.Text(b, "", "GameFontDisableSmall", 146, -8, 180)
+        b:SetScript("OnClick", function()
+            picked, view = b.id, nil
+            list:Hide()
+            ns.Safe(UI.Refresh)
+        end)
+        list.rows[i] = b
+    end
+end
+local function ListRefresh(runs, run)
+    if not list or not list:IsShown() then return end
+    local rows, now = {}, Loot.Now(runs)
+    if not (now and now.live) and Group.raid and #Group.people > 0 then rows[1] = { L.MY_GROUP, L.MY_GROUP_SUB } end
+    for _, r in ipairs(runs) do
+        -- The raid I'm in is what shows by itself: picking it goes back to following me.
+        rows[#rows + 1] = { r.raid, Where(r), not r.live and Loot.IdOf(r) or nil, r }
+    end
+    if #rows == 0 then rows[1] = { L.NO_RAID, "" } end
+    for i, b in ipairs(list.rows) do
+        local r = rows[i]
+        b:SetShown(r ~= nil)
+        if r then
+            b.name:SetText(r[1])
+            b.sub:SetText(r[2])
+            b.id = r[3]
+            b.on:SetShown(r[4] == run)
+        end
+    end
+    list:SetHeight(12 + math.min(#rows, MAX_RAIDS) * 28)
+end
+
+---------------------------------------------------------------------------------------------------
+-- A player's row, in a group or on the bench
+
+local function BuildRow(parent, w, left)
+    local r = CreateFrame("Frame", nil, parent)
+    r:SetSize(w, 27)
+    r.icon = UI.ClassIcon(r, 8, -1, 18)
+    r.name = CreateFrame("Button", nil, r)
+    r.name:SetPoint("TOPLEFT", 28, 0)
+    r.name:SetSize(134, 19)
+    r.name.text = UI.Text(r.name, "", "GameFontHighlight", 2, -3, 132)
+    local hl = r.name:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 0.82, 0, 0.12)
+    r.name:SetScript("OnClick", function() ns.Safe(ns.HistoryUI.ShowPlayer, r.person.name) end)
+    UI.Tip(r.name, function() return r.person.name, L.PLAYER_TIP end)
+    r.none = UI.Text(r, "", "GameFontHighlightSmall", 168, -4)
+    r.loot = UI.PieceRow(r, 168, -1, 4)
+    r.other = CreateFrame("Button", nil, r)
+    r.other:SetPoint("TOPLEFT", 262, -1)
+    r.other:SetSize(62, 17)
+    r.other.text = UI.Text(r.other, "", "GameFontHighlightSmall", 0, -3, 60, "RIGHT")
+    r.other:SetScript("OnClick", function() ns.Safe(ns.HistoryUI.ShowPlayer, r.person.name) end)
+    UI.Tip(r.other, function() return string.format(L.OTHER_TIP, r.person.name, r.otherN), table.concat(r.raids, ", ") end)
+    r.plus = UI.Button(r, L.PLUS, 42, w - 50, 0, function()
+        local p = r.person
+        local go = UI.MinusHeld() and UI.Minus or UI.Plus
+        go(Run, p.name, p.class, _G.GSwagFrame, r.plus, left)
+    end, 19)
+    if r.plus.SetMotionScriptsWhileDisabled then r.plus:SetMotionScriptsWhileDisabled(true) end
+    UI.Tip(r.plus, function()
+        local name = r.person.name
+        if UI.MinusHeld() then return string.format(r.has and L.MINUS_TIP or L.MINUS_NONE, name) end
+        if not r.plus:IsEnabled() then return L.PLUS_OFF, L.PLUS_OFF_2 end
+        local pick = #Loot.Unassigned(Run()) > 0
+        return string.format(L.PLUS_TIP, name), string.format(pick and L.PLUS_TIP_PICK or L.PLUS_TIP_KEY, UI.KeyName())
+    end)
+    return r
+end
+
+local function Button(r, run)
+    local minus = UI.MinusHeld()
+    r.plus:SetText(minus and L.MINUS or L.PLUS)
+    r.plus:SetEnabled(run ~= nil and (not minus or r.has))
+end
+local function Fill(r, p, runs, run, mode)
+    r.person = p
+    local items, n = Loot.Of(run, p.name)
+    r.has, r.count = #items > 0, n
+    r.icon:ClearAllPoints()
+    r.icon:SetPoint("TOPLEFT", 8, mode.y)
+    r.icon:SetSize(mode.icon, mode.icon)
+    UI.SetClassIcon(r.icon, p.class ~= "" and p.class or nil)
+    r.name.text:SetText(UI.Name(p.name, p.class, p.online))
+    r.loot.Set(items, mode.icon, nil, nil, mode.y)
+    r.none:SetText(#items == 0 and run and UI.GREEN .. L.NO_LOOT_YET .. "|r" or "")
+    r.otherN, r.raids = Loot.Other(runs, run, p.name)
+    r.other:SetShown(r.otherN > 0)
+    r.other.text:SetText(UI.BLUE .. string.format(L.OTHER, r.otherN) .. "|r")
+    r:SetAlpha(view == "none" and n > 0 and 0.25 or 1)
+    Button(r, run)
+end
+
+---------------------------------------------------------------------------------------------------
+-- Building it
+
+function Raid.Build(parent)
+    page = CreateFrame("Frame", nil, parent)
+    page:SetAllPoints()
+    -- The raid list's box.
+    local d = CreateFrame("Button", nil, page)
+    d:SetSize(236, 25)
+    d:SetPoint("TOPLEFT", 0, 0)
+    page.pick = UI.Box(d, 0, 0, 236, 25)
+    page.pick:EnableMouse(false)
+    page.pick.text = UI.Text(page.pick, "", "GameFontNormal", 10, -6, 198)
+    local arrow = page.pick:CreateTexture(nil, "ARTWORK")
+    arrow:SetTexture("Interface\\Buttons\\Arrow-Down-Up")
+    arrow:SetSize(15, 15)
+    arrow:SetPoint("TOPLEFT", 214, -8)
+    d:SetScript("OnClick", function()
+        if not list then ListBuild() end
+        UI.CloseMenus()
+        list:ClearAllPoints()
+        list:SetPoint("TOPLEFT", d, "BOTTOMLEFT", 0, -1)
+        list:SetShown(not list:IsShown())
+        ns.Safe(UI.Refresh)
+    end)
+    UI.Tip(d, function() return L.RAIDS_TIP, L.RAIDS_TIP_2 end)
+    page.drop = d
+    page.sub = UI.Text(page, "", "GameFontHighlightSmall", 246, -8, 270)
+    page.bench = UI.Button(page, "", 104, UI.INNER_W - 244, -1, function()
+        view, benchFirst = view ~= "bench" and "bench" or nil, 1
+        UI.CloseMenus()
+        UI.Refresh()
+    end)
+    UI.Tip(page.bench, function() return L.BENCHED_TIP, L.BENCHED_TIP_2 end)
+    page.none = UI.Button(page, "", 134, UI.INNER_W - 136, -1, function()
+        view = view ~= "none" and "none" or nil
+        UI.Refresh()
+    end)
+    UI.Tip(page.none, function() return L.NONE_TIP, L.NONE_TIP_2 end)
+
+    page.groups = {}
+    for g = 1, 8 do
+        local box = UI.Box(page, 0, 0, GROUP_W, SMALL.box)
+        UI.BoxTitle(box, string.format(L.GROUP, g), GROUP_W)
+        box.rows = {}
+        for i = 1, 5 do box.rows[i] = BuildRow(box, GROUP_W, g % 2 == 0) end
+        page.groups[g] = box
+    end
+    page.empty = UI.Text(page, "", "GameFontDisable", 60, -140, UI.INNER_W - 120, "CENTER")
+    page.empty:SetWordWrap(true)
+
+    local b = UI.Box(page, 0, -HEAD, UI.INNER_W, 100)
+    b.hint = UI.Text(b, "", "GameFontDisableSmall", 10, -9, 500)
+    b.shown = UI.Text(b, "", "GameFontDisableSmall", UI.INNER_W - 220, -9, 208, "RIGHT")
+    b.rows = {}
+    for i = 1, 20 do
+        local r = BuildRow(b, UI.INNER_W - 8, true)
+        r:SetPoint("TOPLEFT", 4, -30 - (i - 1) * BENCH_ROW)
+        if i % 2 == 1 then UI.Fill(r, 0, 4, UI.INNER_W - 8, BENCH_ROW, 1, 1, 1, 0.04) end
+        b.rows[i] = r
+    end
+    b:EnableMouseWheel(true)
+    b:SetScript("OnMouseWheel", function(_, d2) benchFirst = benchFirst + (d2 > 0 and -3 or 3); ns.Safe(UI.Refresh) end)
+    page.benched = b
+
+    local s = UI.Box(page, 0, 0, UI.INNER_W, STRIP - 4)
+    s.title = UI.Text(s, "", "GameFontNormal", 10, -7)
+    s.hint = UI.Text(s, L.UNASSIGNED_HINT, "GameFontDisableSmall", 160, -9)
+    UI.Button(s, L.SHOW_ALL, 76, UI.INNER_W - 86, -4, function() ns.DropsUI.Open(Run()) end, 18)
+    s.cards = {}
+    for i = 1, 2 do s.cards[i] = ns.DropsUI.Card(s, 8 + (i - 1) * (GROUP_W + GAP), -28, GROUP_W - 10) end
+    page.strip = s
+    return page
+end
+
+-- Everyone in their group; whoever has no group, or whose group is full, in the first free place.
+local function Places(people, mode)
+    local by, spare, extra = {}, {}, {}
+    for g = 1, mode.groups do by[g] = {} end
+    for _, p in ipairs(people) do
+        local g = by[p.group]
+        if g and #g < 5 then g[#g + 1] = p else spare[#spare + 1] = p end
+    end
+    for _, p in ipairs(spare) do
+        local put
+        for g = 1, mode.groups do if #by[g] < 5 then put = by[g] break end end
+        put = put or extra
+        put[#put + 1] = p
+    end
+    return by, extra
+end
+
+local function Bench(bench, runs, run, h)
+    local b = page.benched
+    b:SetHeight(h)
+    b.hint:SetText(run and string.format(L.BENCHED_HINT, run.raid) or "")
+    local fits = math.min(#b.rows, math.floor((h - 34) / BENCH_ROW))
+    benchFirst = math.max(1, math.min(benchFirst, #bench - fits + 1))
+    for i, r in ipairs(b.rows) do
+        local p = i <= fits and bench[benchFirst + i - 1] or nil
+        r:SetShown(p ~= nil)
+        if p then Fill(r, p, runs, run, SMALL) end
+    end
+    b.shown:SetText(#bench > fits and string.format(L.DROPS_MORE, benchFirst, math.min(#bench, benchFirst + fits - 1), #bench) or "")
+end
+
+-- Returns the page's height.
+function Raid.Refresh()
+    local runs, run, people = Now()
+    local mode = #people > 20 and BIG or SMALL
+    for _, p in ipairs(people) do if (p.group or 1) > 4 then mode = BIG end end
+    local places, extra = Places(people, mode)
+    local bench = run and Loot.Benched(run, people) or {}
+    for _, p in ipairs(extra) do bench[#bench + 1] = p end
+
+    page.pick.text:SetText(run and run.raid or #people > 0 and L.MY_GROUP or L.NO_RAID)
+    page.where = not run and (#people > 0 and L.PLUS_OFF or "") or run.live and string.format(L.NOW_SESSION, #run.s) or Where(run)
+    local none = 0
+    for _, p in ipairs(people) do if select(2, Loot.Of(run, p.name)) == 0 then none = none + 1 end end
+    if view == "bench" and #bench == 0 then view = nil end
+    page.bench:SetText(string.format(L.BENCHED, #bench))
+    page.bench:SetEnabled(#bench > 0)
+    UI.Mark(page.bench, view == "bench")
+    page.none:SetText(string.format(L.NONE_YET, run and none or 0))
+    page.none:SetEnabled(run ~= nil and none > 0 or view == "none")
+    UI.Mark(page.none, view == "none")
+    ListRefresh(runs, run)
+
+    page.empty:SetText(#people > 0 and "" or Group.unread and L.READING or L.NOT_IN_RAID)
+    for g, box in ipairs(page.groups) do
+        box:SetShown(#people > 0 and view ~= "bench" and g <= mode.groups)
+        box:SetHeight(mode.box)
+        box:ClearAllPoints()
+        box:SetPoint("TOPLEFT", (g - 1) % 2 * (GROUP_W + GAP), -HEAD - math.floor((g - 1) / 2) * (mode.box + GAP))
+        for i, r in ipairs(box.rows) do
+            local p = places[g] and places[g][i]
+            r:SetShown(p ~= nil)
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", 0, -27 - (i - 1) * mode.row)
+            r:SetHeight(mode.row)
+            if p then Fill(r, p, runs, run, mode) end
+        end
+    end
+    page.benched:SetShown(view == "bench")
+    if view == "bench" then Bench(bench, runs, run, mode.h) end
+
+    local waiting = Loot.Unassigned(run)
+    local s = page.strip
+    s:SetShown(#waiting > 0)
+    if #waiting > 0 then
+        s:ClearAllPoints()
+        s:SetPoint("TOPLEFT", 0, -HEAD - mode.h - GAP)
+        s.title:SetText(string.format(L.UNASSIGNED_N, #waiting))
+        for i, c in ipairs(s.cards) do c.Set(waiting[i], run, runs) end
+    end
+    page.run = run
+    Raid.Keys()
+    return HEAD + mode.h + (#waiting > 0 and STRIP + GAP or 0)
+end
+
+-- The key that turns +1 into -1 went down or up.
+function Raid.Keys()
+    if not page then return end
+    local held = UI.MinusHeld() and page.run ~= nil
+    page.sub:SetText(held and UI.RED .. string.format(L.KEY_HELD, UI.KeyName()) .. "|r" or ns.GREY .. (page.where or "") .. "|r")
+    for _, box in ipairs(page.groups) do
+        for _, r in ipairs(box.rows) do if r.person then Button(r, page.run) end end
+    end
+    for _, r in ipairs(page.benched.rows) do if r.person then Button(r, page.run) end end
+end
+ns.OnEvent("MODIFIER_STATE_CHANGED", function() if page and page:IsVisible() then Raid.Keys() end end)
+
+function Raid.CloseList()
+    local was = list ~= nil and list:IsShown()
+    if list then list:Hide() end
+    return was
+end
+
+-- A raid of mine starting: the tab goes back to following it.
+ns.Listen("RAID", function() picked, view = nil, nil end)
