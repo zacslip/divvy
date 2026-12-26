@@ -19,7 +19,7 @@ local MAX_RAIDS, BENCH_ROW = 12, 27
 
 local page
 local picked                     -- a session's ID in the raid picked from the list; nil: the raid I'm in
-local view                       -- nil, "bench", or "none" (only who has no loot yet stands out)
+local view                       -- nil, or "bench"
 local benchFirst = 1
 
 ---------------------------------------------------------------------------------------------------
@@ -102,6 +102,7 @@ end
 local function BuildRow(parent, w, left)
     local r = CreateFrame("Frame", nil, parent)
     r:SetSize(w, 27)
+    r.glow = UI.Fill(r, 4, 0, w - 8, 19, 1, 0.82, 0, 0.3)       -- the mouse is on them in the loot totals
     r.icon = UI.ClassIcon(r, 8, -1, 18)
     r.name = CreateFrame("Button", nil, r)
     r.name:SetPoint("TOPLEFT", 28, 0)
@@ -149,6 +150,9 @@ local function Fill(r, p, runs, run, mode)
     r.icon:ClearAllPoints()
     r.icon:SetPoint("TOPLEFT", 8, mode.y)
     r.icon:SetSize(mode.icon, mode.icon)
+    r.glow:ClearAllPoints()
+    r.glow:SetPoint("TOPLEFT", 4, mode.row / 2 - 10)
+    r.glow:SetHeight(mode.row)
     UI.SetClassIcon(r.icon, p.class ~= "" and p.class or nil)
     r.name.text:SetText(UI.Name(p.name, p.class, p.online))
     r.loot.Set(items, mode.icon, nil, nil, mode.y)
@@ -157,7 +161,6 @@ local function Fill(r, p, runs, run, mode)
     r.otherN, r.raids = Loot.Other(runs, run, p.name)
     r.other:SetShown(r.otherN > 0)
     r.other.text:SetText(UI.BLUE .. string.format(L.OTHER, r.otherN) .. "|r")
-    r:SetAlpha(view == "none" and n > 0 and 0.25 or 1)
     Button(r, run)
 end
 
@@ -168,6 +171,17 @@ end
 local TOTAL_ROW, TOTAL_ROWS, TOTAL_TOP = 16, 38, 50
 local totalFirst = 1
 local totalSort = { key = "total", up = false }
+local over                       -- the line the mouse is on
+
+-- That line in gold, and the same player in the groups or on the bench.
+local function Glow()
+    local who = over and over:IsShown() and over.who or nil
+    for _, r in ipairs(page.totals.rows) do r.glow:SetShown(who ~= nil and r == over) end
+    for _, box in ipairs(page.groups) do
+        for _, r in ipairs(box.rows) do r.glow:SetShown(who ~= nil and r.person ~= nil and r.person.name == who) end
+    end
+    for _, r in ipairs(page.benched.rows) do r.glow:SetShown(who ~= nil and r.person ~= nil and r.person.name == who) end
+end
 
 local function Totals()
     local t = UI.Box(page, LEFT_W + GAP, 0, TOTALS_W, 100)
@@ -184,9 +198,7 @@ local function Totals()
         r:SetPoint("TOPLEFT", 4, -TOTAL_TOP - (i - 1) * TOTAL_ROW)
         r:SetSize(TOTALS_W - 8, TOTAL_ROW)
         if i % 2 == 1 then UI.Fill(r, 0, 0, TOTALS_W - 8, TOTAL_ROW, 1, 1, 1, 0.04) end
-        local hl = r:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints()
-        hl:SetColorTexture(1, 0.82, 0, 0.12)
+        r.glow = UI.Fill(r, 0, 0, TOTALS_W - 8, TOTAL_ROW, 1, 0.82, 0, 0.3)
         r.rank = UI.Text(r, "", "GameFontDisableSmall", 4, -3, 20, "RIGHT")
         r.name = UI.Text(r, "", "GameFontHighlightSmall", 32, -3, TOTALS_W - 196)
         r.here = UI.Text(r, "", "GameFontHighlightSmall", TOTALS_W - 162, -3, 50, "CENTER")
@@ -194,10 +206,16 @@ local function Totals()
         r.ever = UI.Text(r, "", "GameFontHighlightSmall", TOTALS_W - 58, -3, 50, "CENTER")
         r:SetScript("OnClick", function() ns.Safe(ns.HistoryUI.ShowPlayer, r.who) end)
         UI.Tip(r, function() return r.who, L.PLAYER_TIP end)
+        r:HookScript("OnEnter", function() over = r; Glow() end)
+        r:HookScript("OnLeave", function() if over == r then over = nil; Glow() end end)
         t.rows[i] = r
     end
     t:EnableMouseWheel(true)
-    t:SetScript("OnMouseWheel", function(_, d) totalFirst = totalFirst + (d > 0 and -3 or 3); ns.Safe(UI.Refresh) end)
+    t:SetScript("OnMouseWheel", function(_, d)
+        totalFirst = totalFirst + (d > 0 and -3 or 3)
+        if GameTooltip then GameTooltip:Hide() end       -- it names whoever was on that line before
+        ns.Safe(UI.Refresh)
+    end)
     return t
 end
 
@@ -266,18 +284,13 @@ function Raid.Build(parent)
     end)
     UI.Tip(d, function() return L.RAIDS_TIP, L.RAIDS_TIP_2 end)
     page.drop = d
-    page.sub = UI.Text(page, "", "GameFontHighlightSmall", 246, -8, 270)
-    page.bench = UI.Button(page, "", 104, LEFT_W - 244, -1, function()
+    page.sub = UI.Text(page, "", "GameFontHighlightSmall", 246, -8, 400)
+    page.bench = UI.Button(page, "", 104, LEFT_W - 106, -1, function()
         view, benchFirst = view ~= "bench" and "bench" or nil, 1
         UI.CloseMenus()
         UI.Refresh()
     end)
     UI.Tip(page.bench, function() return L.BENCHED_TIP, L.BENCHED_TIP_2 end)
-    page.none = UI.Button(page, "", 134, LEFT_W - 136, -1, function()
-        view = view ~= "none" and "none" or nil
-        UI.Refresh()
-    end)
-    UI.Tip(page.none, function() return L.NONE_TIP, L.NONE_TIP_2 end)
 
     page.groups = {}
     for g = 1, 8 do
@@ -357,15 +370,10 @@ function Raid.Refresh()
 
     page.pick.text:SetText(run and run.raid or #people > 0 and L.MY_GROUP or L.NO_RAID)
     page.where = not run and (#people > 0 and L.PLUS_OFF or "") or run.live and string.format(L.NOW_SESSION, #run.s) or Where(run)
-    local none = 0
-    for _, p in ipairs(people) do if select(2, Loot.Of(run, p.name)) == 0 then none = none + 1 end end
     if view == "bench" and #bench == 0 then view = nil end
     page.bench:SetText(string.format(L.BENCHED, #bench))
     page.bench:SetEnabled(#bench > 0)
     UI.Mark(page.bench, view == "bench")
-    page.none:SetText(string.format(L.NONE_YET, run and none or 0))
-    page.none:SetEnabled(run ~= nil and none > 0 or view == "none")
-    UI.Mark(page.none, view == "none")
     ListRefresh(runs, run)
 
     page.empty:SetText(#people > 0 and "" or Group.unread and L.READING or L.NOT_IN_RAID)
@@ -399,6 +407,7 @@ function Raid.Refresh()
     Raid.Keys()
     local h = HEAD + mode.h + (#waiting > 0 and STRIP + GAP or 0)
     FillTotals(runs, run, #waiting > 0 and h - 4 or h)
+    Glow()
     return h
 end
 

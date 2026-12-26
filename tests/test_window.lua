@@ -94,10 +94,18 @@ Icon("Raider Sg"):Click()
 DivvyFrame._scripts.OnKeyDown(DivvyFrame, "ESCAPE")
 check(DivvyFrame:IsShown() and not Seen(L.FIX), "Escape closes the menu first, not the window")
 
--- No loot yet.
-Click(string.format(L.NONE_YET, 17))
-check(Has(string.format(L.NONE_YET, 17)) and #findAll(function(o) return o.plus and o.person and o:IsVisible() end) == 20, "No loot yet keeps everyone in their group")
-Click(string.format(L.NONE_YET, 17))
+-- The mouse on a player in the loot totals.
+do
+    local line = find(function(o) return o.rank and o.who == "Raider Sg" and o:IsVisible() end)
+    local function Lit() return #findAll(function(o) return o.glow and o.glow:IsShown() and o:IsVisible() end) end
+    check(Lit() == 0, "nobody is lit up without the mouse")
+    line._scripts.OnEnter(line)
+    check(line.glow:IsShown() and Row("Raider Sg").glow:IsShown() and Lit() == 2, "the mouse on a total lights up that line and that player")
+    UI.Refresh()
+    check(Lit() == 2, "and it stays through a refresh")
+    line._scripts.OnLeave(line)
+    check(Lit() == 0, "until the mouse leaves")
+end
 
 -- The next day someone sits out.
 Loot.Skip(Loot.Unassigned(Loot.Now(Loot.Runs()))[1])
