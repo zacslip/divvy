@@ -1,11 +1,13 @@
-"""Draws the window's title plate and crest ring. Original artwork, no game art (the Horde / Alliance sign
-inside the ring is the game's own, shown by the game). Run: python tools/art/make_header.py  (needs Pillow)
-Writes GSwag/Media/title.tga (512x64) and ring.tga (128x128)."""
+"""Makes the addon's pictures. No game art (the Horde / Alliance sign inside the ring is the game's own, shown by
+the game). Run: python tools/art/make_art.py  (needs Pillow)
+From logo.png and title.png (zacslip's), and a ring drawn here, it writes GSwag/Media/title.tga (1024x128),
+ring.tga (128x128) and icon.tga (128x128), and tools/curseforge/icon.png (400x400, the project icon)."""
 import os
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "GSwag", "Media")
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "..", "GSwag", "Media")
 K = 4                                     # drawn 4x, then scaled down for smooth edges
 
 
@@ -35,28 +37,6 @@ def shadow(im, blur):
     return Image.alpha_composite(s, im)
 
 
-def title():
-    size = (512 * K, 64 * K)
-    w, h = size
-
-    def plate(inset):
-        """A bar with stepped, pointed ends."""
-        i = inset * K
-        l, r, t, b, m = 14 * K + i * 1.4, w - 14 * K - i * 1.4, 7 * K + i, h - 7 * K - i, h / 2
-        s, p = 20 * K, 7 * K
-        return lambda d: d.polygon([(l, m), (l + s, t + p), (l + s + p, t), (r - s - p, t), (r - s, t + p), (r, m),
-                                    (r - s, b - p), (r - s - p, b), (l + s + p, b), (l + s, b - p)], fill=255)
-    im = Image.new("RGBA", size, (0, 0, 0, 0))
-    for inset, top, bottom in ((0, (30, 20, 12), (14, 9, 5)), (1.5, (236, 190, 104), (112, 72, 28)),
-                               (4, (70, 44, 18), (150, 104, 46)), (5.5, (22, 18, 17), (44, 32, 26))):
-        im = Image.alpha_composite(im, layer(size, plate(inset), top, bottom))
-    d = ImageDraw.Draw(im)
-    for x in (27 * K, w - 27 * K):        # a gold stud at each end
-        for r, c in ((5, (40, 24, 10, 255)), (3.8, (214, 162, 74, 255)), (1.6, (255, 232, 170, 255))):
-            d.ellipse([x - r * K, h / 2 - r * K, x + r * K, h / 2 + r * K], fill=c)
-    return shadow(im, 3 * K).resize((512, 64), Image.LANCZOS)
-
-
 def ring():
     size = (128 * K, 128 * K)
     c = 64 * K
@@ -83,6 +63,28 @@ def ring():
     return shadow(im, 3 * K).resize((128, 128), Image.LANCZOS)
 
 
-title().save(os.path.join(OUT, "title.tga"))
 ring().save(os.path.join(OUT, "ring.tga"))
-print("wrote title.tga and ring.tga")
+
+
+def small(im, size):
+    """Scaled down without dark or bright fringes round the edges."""
+    return im.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
+
+
+def icon(size):
+    """The logo on a dark square, so it reads at any size and inside the round minimap button."""
+    s = 800
+    glow = Image.new("L", (s, s), 0)
+    ImageDraw.Draw(glow).ellipse([80, 80, s - 80, s - 80], fill=150)
+    im = Image.composite(Image.new("RGBA", (s, s), (92, 34, 20, 255)), Image.new("RGBA", (s, s), (22, 10, 8, 255)),
+                         glow.filter(ImageFilter.GaussianBlur(90)))
+    logo = Image.open(os.path.join(HERE, "logo.png"))
+    im.alpha_composite(logo, ((s - logo.width) // 2, (s - logo.height) // 2))
+    return small(im, (size, size))
+
+
+# The game wants sizes that are powers of two; the window shows the title at its own shape again.
+small(Image.open(os.path.join(HERE, "title.png")), (1024, 128)).save(os.path.join(OUT, "title.tga"))
+icon(128).save(os.path.join(OUT, "icon.tga"))
+icon(400).save(os.path.join(HERE, "..", "curseforge", "icon.png"))
+print("wrote title.tga, ring.tga, icon.tga and icon.png")
