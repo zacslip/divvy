@@ -157,6 +157,12 @@ do
     end
     DivvyMinimapButton:Click("RightButton")
     check(not DivvyMini:IsShown() and DivvyFrame:IsShown(), "another right click closes just the small one")
+    for _, cmd in ipairs({ "widget", "small" }) do
+        SlashCmdList.DIVVY(cmd)
+        check(DivvyMini:IsShown() and DivvyFrame:IsShown(), "/divvy " .. cmd .. " opens it")
+        SlashCmdList.DIVVY(cmd)
+        check(not DivvyMini:IsShown(), "and closes it")
+    end
 end
 
 -- The next day someone sits out.

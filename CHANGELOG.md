@@ -8,7 +8,7 @@ First version.
 - Each player's class and role (tank, healer or damage, as set in the game) beside their name.
 - It opens on the raid you're in. The list at the top picks any of your other raids this week.
 - When someone in your raid receives an epic, a small window shows it: +1 counts it, Someone else picks who got it, X leaves it out. It remembers where you drag it and can be turned off in Settings.
-- Right-click the minimap button for a small window with just the groups, counts and +1 buttons, to leave up while you raid. Its Loot button opens the loot window.
+- Right-click the minimap button, or type /divvy widget, for a small window with just the groups, counts and +1 buttons, to leave up while you raid. Its Loot button opens the loot window.
 - Whoever looted something that isn't assigned yet is lit up in purple in their group.
 - With unassigned loot, the +1 beside a name asks which item they got, or counts one without an item.
 - Hold Shift and every +1 becomes a -1. The key can be Alt or Ctrl instead, in Settings.

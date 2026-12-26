@@ -131,7 +131,7 @@ function ns.Slash(input)
     local cmd = strtrim(strlower(input or ""))
     if cmd == "" then
         ns.UI.Toggle()
-    elseif cmd == "small" then
+    elseif cmd == "widget" or cmd == "small" then
         ns.MiniUI.Toggle()
     elseif cmd == "minimap" then
         ns.db.settings.minimap = not ns.db.settings.minimap

@@ -4,7 +4,7 @@ A small **WoW Forever** addon for a guild's raid leaders and officers: who has h
 they got, and every week before. Each character has one lockout per raid per week, so loot belongs to a
 player, a raid and a week.
 
-Open it with `/divvy` or the minimap button. Right-click the button for a small window to leave up while you raid.
+Open it with `/divvy` or the minimap button. Right-click the button, or type `/divvy widget`, for a small window to leave up while you raid.
 
 - **Raid**: the raid you're in, by group, with the items everyone has had from it this week, or **No loot
   yet**. The list at the top picks another of your raids this week.

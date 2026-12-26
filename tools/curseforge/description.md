@@ -2,7 +2,7 @@
 
 Who's had raid loot this week, what they got, and every week before. Made for raid leaders and officers on **WoW Forever**.
 
-Open it with **/divvy** or the minimap button. Right-click the button for a small window to leave up while you raid.
+Open it with **/divvy** or the minimap button. Right-click the button, or type **/divvy widget**, for a small window to leave up while you raid.
 
 **Raid**
 - Your raid by group, with the items everyone has had from it this week, or **No loot yet**. Works for 10, 20 and 40 players.
