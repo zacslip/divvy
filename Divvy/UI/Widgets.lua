@@ -5,7 +5,7 @@ local L = ns.L
 local UI = {}
 ns.UI = UI
 
-UI.INNER_W = 1090                -- the pages' width
+UI.INNER_W = 1122                -- the pages' width
 UI.ICON = "Interface\\AddOns\\Divvy\\Media\\icon"
 
 -- Blizzard's frame template closes through its panel system, which is blocked in combat and taints
@@ -85,6 +85,22 @@ function UI.ClassIcon(parent, x, y, size)
     t:SetPoint("TOPLEFT", x, y)
     t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     return t
+end
+
+-- A tank, healer or damage icon: the Group Finder's own art, or a plain item icon if the game hasn't got it.
+local ROLES = {
+    TANK = { "groupfinder-icon-role-large-tank", "INV_Shield_06" },
+    HEALER = { "groupfinder-icon-role-large-heal", "Spell_Holy_Heal" },
+    DAMAGER = { "groupfinder-icon-role-large-dps", "INV_Sword_04" },
+}
+function UI.SetRoleIcon(t, role)
+    local r = ROLES[role]
+    t:SetShown(r ~= nil)
+    if not r then return end
+    for _, atlas in ipairs({ r[1] .. "-c60", r[1] }) do
+        if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas) then t:SetAtlas(atlas) return end
+    end
+    t:SetTexture("Interface\\Icons\\" .. r[2])
 end
 
 local QUALITY = { [2] = { 0.12, 1, 0 }, [3] = { 0, 0.44, 0.87 }, [4] = { 0.64, 0.21, 0.93 }, [5] = { 1, 0.5, 0 } }

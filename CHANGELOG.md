@@ -5,6 +5,7 @@
 First version.
 
 - Raid tab: your raid by group with the items everyone has had from it this week, and a +1 button beside each name. Four groups for up to 20 players, eight for more.
+- Each player's class and role (tank, healer or damage, as set in the game) beside their name.
 - It opens on the raid you're in. The list at the top picks any of your other raids this week.
 - When someone in your raid receives an epic, a small window shows it: +1 counts it, Someone else picks who got it, X leaves it out. It remembers where you drag it and can be turned off in Settings.
 - With unassigned loot, the +1 beside a name asks which item they got, or counts one without an item.

@@ -282,6 +282,12 @@ function UnitClass(u) if u == "player" then return "Shaman", FAKE.class, 7 end e
 function SetRaid(rows)
     FAKE.raidRows, FAKE.raid, FAKE.group = rows, rows ~= nil, rows and #rows or 0
 end
+C_Texture = { GetAtlasInfo = function(name) return not FAKE.noAtlas and { atlas = name } or nil end }
+function UnitGroupRolesAssigned(unit)
+    if FAKE.hideNames then return Secret() end
+    local r = FAKE.raidRows and FAKE.raidRows[tonumber(unit:match("^raid(%d+)$"))]
+    return r and r.role or "NONE"
+end
 function GetRaidRosterInfo(i)
     local r = FAKE.raidRows and FAKE.raidRows[i]
     if not r then return nil end

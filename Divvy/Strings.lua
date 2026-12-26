@@ -5,7 +5,6 @@ local L = {}
 ns.L = L
 
 L.ADDON = "Divvy"
-L.TITLE = "Divvy"
 L.TAGLINE = "Guild raid loot"
 
 -- Tabs

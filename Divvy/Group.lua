@@ -8,7 +8,7 @@ local Public = ns.Public
 local Group = {}
 ns.Group = Group
 
-Group.people = {}                -- { name, class, group = 1-8, online }, by group
+Group.people = {}                -- { name, class, group = 1-8, online, role }, by group
 Group.unread = false             -- true while nobody could be read yet
 Group.raid = false               -- a raid group (not a party)
 
@@ -21,13 +21,22 @@ local function Class(unit, file)
     return Public(c, "string")
 end
 
+-- The role they're set to in the game: "TANK", "HEALER" or "DAMAGER", or nil when none is set. While the game
+-- hides it, what it was before.
+local function Role(unit, name)
+    local role = Public(UnitGroupRolesAssigned and UnitGroupRolesAssigned(unit) or "NONE", "string")
+    if role then return role ~= "NONE" and role or nil end
+    for _, p in ipairs(Group.people) do if p.name == name then return p.role end end
+end
+
 -- One member, or nil when their name can't be read. The second result: only a first name was found.
 local function Member(unit, group, rosterName, file, online)
     local class = Class(unit, file)
     local name, partial = ns.Names.Of(unit, rosterName, class)
     if not name then return nil end
     -- Offline only when the game says so: a hidden answer isn't a "no".
-    return { name = name, class = class, group = group, online = Public(online, "boolean") ~= false }, partial
+    return { name = name, class = class, group = group, online = Public(online, "boolean") ~= false,
+        role = Role(unit, name) }, partial
 end
 
 -- Returns the list, whether every name could be read, and whether any is only a first name.
@@ -89,6 +98,7 @@ end
 local function Fresh() tries = 0; Later() end
 
 ns.OnEvent("GROUP_ROSTER_UPDATE", Fresh)
+ns.OnEvent("PLAYER_ROLES_ASSIGNED", Fresh)
 ns.OnEvent("PLAYER_REGEN_ENABLED", Fresh)
 ns.OnEvent("PLAYER_ENTERING_WORLD", function()
     -- Surnames may need the guild roster (Names.lua): ask the game for it.

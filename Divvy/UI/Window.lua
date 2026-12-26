@@ -1,4 +1,4 @@
--- The window: the title and crest, two tabs (Raid, History) and Settings, and the line along the bottom.
+-- The window: the title, two tabs (Raid, History) and Settings, and the line along the bottom.
 -- Built when first opened. Escape is handled on our own frame; never UISpecialFrames or the panel functions,
 -- which taint Blizzard's UI on Forever.
 local ADDON, ns = ...
@@ -41,26 +41,19 @@ local function BuildTab(key, label, x, y, w, h, before)
     end, h)
 end
 
--- The title: a leather bar across the top with the logo in its ring at the left end and the X at the right.
+-- The title: a leather bar across the top with the logo and the name on it, and the X at its right end.
 local function BuildHeader()
     local top = CreateFrame("Frame", nil, frame)     -- above the template's own title bar
     top:SetAllPoints()
     top:SetFrameLevel(frame:GetFrameLevel() + 20)
     local bar = top:CreateTexture(nil, "ARTWORK")
     bar:SetTexture("Interface\\AddOns\\Divvy\\Media\\title")
-    bar:SetSize(W + 12, 48)
-    bar:SetPoint("CENTER", top, "TOP", 0, -4)
-    local title = top:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-    title:SetPoint("CENTER", bar, "CENTER", 0, 2)
-    title:SetText(L.TITLE)
-    local logo = top:CreateTexture(nil, "OVERLAY")
-    logo:SetTexture("Interface\\AddOns\\Divvy\\Media\\ring")
-    logo:SetSize(88, 88)
-    logo:SetPoint("CENTER", top, "TOPLEFT", 24, -10)
+    bar:SetSize(W + 12, 68)
+    bar:SetPoint("CENTER", top, "TOP", 0, 8)
     if frame.CloseButton then
         frame.CloseButton:SetFrameLevel(top:GetFrameLevel() + 5)
         frame.CloseButton:ClearAllPoints()
-        frame.CloseButton:SetPoint("CENTER", bar, "RIGHT", -26, 0)
+        frame.CloseButton:SetPoint("CENTER", bar, "RIGHT", -34, 0)
     end
 end
 
@@ -101,8 +94,8 @@ local function Build()
     ns.OnEvent("PLAYER_REGEN_DISABLED", function() Keys(true) end)
 
     BuildHeader()
-    BuildTab("raid", L.TAB_RAID, 66, -30, 110, 25, ns.RaidUI.ShowCurrent)
-    BuildTab("history", L.TAB_HISTORY, 180, -30, 110, 25, ns.HistoryUI.ShowThisWeek)
+    BuildTab("raid", L.TAB_RAID, PAD, -30, 110, 25, ns.RaidUI.ShowCurrent)
+    BuildTab("history", L.TAB_HISTORY, PAD + 114, -30, 110, 25, ns.HistoryUI.ShowThisWeek)
     BuildTab("settings", L.TAB_SETTINGS, W - 86, -32, 74, 20)
     UI.Text(frame, ns.GREY .. L.TAGLINE .. "  v" .. ns.VERSION .. "|r", "GameFontHighlightSmall", W - 296, -37, 200, "RIGHT")
 

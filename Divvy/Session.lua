@@ -22,7 +22,7 @@ local function Start(raid, li)
         if now - s.lt > Loot.GAP and not s.b and #s.e == 0 then table.remove(list, i) end
     end
     local s = { id = Loot.NewId(), r = raid, at = now, lt = now, me = ns.Names.Me(), li = li,
-        p = {}, sg = {}, e = {} }
+        p = {}, sg = {}, rl = {}, e = {} }
     list[#list + 1] = s
     return s
 end
@@ -51,6 +51,8 @@ function Session.Touch(boss)
     s.b = s.b or boss or nil
     for _, p in ipairs(ns.Group.people) do
         s.p[p.name], s.sg[p.name] = p.class or s.p[p.name] or "", p.group
+        s.rl = s.rl or {}                -- (raids from before roles were kept)
+        s.rl[p.name] = p.role or s.rl[p.name]
     end
     if new then ns.Fire("RAID"); ns.Fire("LOOT") end
     return s

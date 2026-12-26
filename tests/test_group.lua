@@ -34,10 +34,30 @@ local b, s = Has("Bingo Heeler"), Has("Stray Pugsley")
 check(b and b.group == 2 and b.class == "PRIEST" and b.online == false, "group, class and offline")
 check(s and s.group == 5 and s.online == true, "someone outside the guild, in group 5")
 
+-- Roles, as set in the game.
+do
+    local set = Rows()
+    set[2].role, set[3].role = "TANK", "HEALER"
+    SetRaid(set)
+    FireEvent("PLAYER_ROLES_ASSIGNED"); Tick(1)
+    check(Has("Bluey Heeler").role == "TANK" and Has("Bingo Heeler").role == "HEALER", "roles are read")
+    check(Has("Ned Jones").role == nil, "no role set: none shown")
+    local t = CreateFrame("Frame"):CreateTexture()
+    ns.UI.SetRoleIcon(t, "TANK")
+    check(t:IsShown() and t._atlas == "groupfinder-icon-role-large-tank-c60", "a tank's icon")
+    FAKE.noAtlas = true
+    ns.UI.SetRoleIcon(t, "HEALER")
+    check(t._texture == "Interface\\Icons\\Spell_Holy_Heal", "a plain icon when the game hasn't got that art")
+    FAKE.noAtlas = nil
+    ns.UI.SetRoleIcon(t, nil)
+    check(not t:IsShown(), "and none without a role")
+end
+
 -- A fight: the game hides the names. The list stays.
 FAKE.hideNames, FAKE.combat = true, true
 Changed()
 check(#Group.people == 4 and Has("Bluey Heeler"), "names hidden in a fight: the list stays up")
+check(Has("Bluey Heeler").role == "TANK", "with the roles")
 Tick(60)
 check(#Group.people == 4, "and stays through the whole fight")
 local rows = Rows()

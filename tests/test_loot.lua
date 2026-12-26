@@ -179,12 +179,13 @@ check(DivvyDB.sessions[1].at == 1000, "old raids are kept for good")
 DivvyDB.sessions[1].at, DivvyDB.sessions[1].lt = keptAt, keptAt
 
 -- Unassigned loot, offspec, and taking off.
-SetRaid({ { name = "Ned Jones", group = 1, class = "SHAMAN" }, { name = "Bluey Heeler", group = 2, class = "WARRIOR" },
+SetRaid({ { name = "Ned Jones", group = 1, class = "SHAMAN" }, { name = "Bluey Heeler", group = 2, class = "WARRIOR", role = "TANK" },
     { name = "Bingo Heeler", group = 2, class = "MAGE" } })
 FireEvent("GROUP_ROSTER_UPDATE"); Tick(1)
 Loot = ns2.Loot
 local live = Loot.Live()
 check(live and live.sg["Bluey Heeler"] == 2, "a session knows everyone's group")
+check(live.rl["Bluey Heeler"] == "TANK" and live.rl["Bingo Heeler"] == nil, "and the roles that were set")
 Loot.Got(live, "Bluey Heeler", "WARRIOR", 279032)
 local run = Loot.Now(Loot.Runs())
 local base = #run.items - 1

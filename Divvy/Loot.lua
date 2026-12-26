@@ -5,6 +5,7 @@
 --   { id, r = the raid's name, at = start, lt = last there, b = true once a boss was pulled,
 --     li = the raid lockout's ID once the game gives it, me = the character I was on,
 --     p = { ["First Surname"] = class } everyone who was in it, sg = { ["First Surname"] = their group, 1-8 },
+--     rl = { ["First Surname"] = "TANK", "HEALER" or "DAMAGER" } for whoever had a role set,
 --     e = { entries: the loot } }
 -- An entry is one piece of loot:
 --   { k = ID, t = when, i = item ID (nil: a +1 without an item), r, rc = who received it and their class,
@@ -181,7 +182,8 @@ end
 -- The latest session's people, for a raid I'm not in right now: { name, class, group }.
 function Loot.People(run)
     local out, g = {}, run and run.s[#run.s]
-    for name, class in pairs(g and g.p or {}) do out[#out + 1] = { name = name, class = class, group = g.sg and g.sg[name] or 1 } end
+    for name, class in pairs(g and g.p or {}) do out[#out + 1] = { name = name, class = class, group = g.sg and g.sg[name] or 1,
+        role = g.rl and g.rl[name] } end
     table.sort(out, function(a, b)
         if a.group ~= b.group then return a.group < b.group end
         return a.name < b.name
@@ -195,7 +197,9 @@ function Loot.Benched(run, here)
     local function Put(name, class)
         if seen[name] then return end
         seen[name] = true
-        out[#out + 1] = { name = name, class = class }
+        local role
+        for _, g in ipairs(run.s) do role = g.rl and g.rl[name] or role end
+        out[#out + 1] = { name = name, class = class, role = role }
     end
     for _, g in ipairs(run and run.s or {}) do for name, class in pairs(g.p) do Put(name, class) end end
     for _, it in ipairs(run and run.items or {}) do if it.x.a == "a" then Put(it.x.w, it.x.c) end end

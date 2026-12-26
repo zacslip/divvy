@@ -23,7 +23,7 @@ FAKE.items = { [279032] = "Dragon Axe", [17064] = "Dragon Shield", [278549] = "D
 
 SlashCmdList.DIVVY("")
 check(DivvyFrame:IsShown() and Seen(L.NOT_IN_RAID) and Seen(L.NO_RAID), "opens, and says you're not in a raid")
-check(Seen(L.TITLE) and find(function(o) return o._texture == "Interface\\AddOns\\Divvy\\Media\\ring" end), "the title and the logo")
+check(find(function(o) return o._texture == "Interface\\AddOns\\Divvy\\Media\\title" and o:IsVisible() end), "the title bar")
 check(Button(L.TAB_RAID) and Button(L.TAB_HISTORY) and not Has("Loot Tracker") and not Has("New Loot"), "two tabs and Settings, nothing else")
 Click(L.TAB_HISTORY)
 check(Seen(L.WEEK_EMPTY), "the empty History says why")

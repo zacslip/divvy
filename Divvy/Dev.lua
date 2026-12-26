@@ -21,13 +21,16 @@ local function Person(i)
     return FIRST[(i - 1) % #FIRST + 1] .. " " .. LAST[math.floor((i - 1) / #FIRST) + 1], CLASSES[(i - 1) % #CLASSES + 1]
 end
 
+local ROLES = { PRIEST = "HEALER", PALADIN = "HEALER", SHAMAN = "HEALER" }
+local function Role(i, class) return class == "WARRIOR" and i < 19 and "TANK" or ROLES[class] or "DAMAGER" end
+
 -- A session with people from..to and n pieces of loot over them, some getting two. The last few of them can be
 -- left unassigned.
 local function Make(raid, li, at, lt, from, to, n, seed, waiting)
-    local s = { id = ns.Loot.NewId(), r = raid, li = li, at = at, lt = lt, b = true, p = {}, sg = {}, e = {} }
+    local s = { id = ns.Loot.NewId(), r = raid, li = li, at = at, lt = lt, b = true, p = {}, sg = {}, rl = {}, e = {} }
     for i = from, to do
         local name, class = Person(i)
-        s.p[name], s.sg[name] = class, math.floor((i - from) / 5) + 1
+        s.p[name], s.sg[name], s.rl[name] = class, math.floor((i - from) / 5) + 1, Role(i, class)
     end
     for k = 1, n do
         local name, class = Person(from + (k * k * 3 + seed * 7) % (to - from + 1))
@@ -46,7 +49,8 @@ function Dev.TestData(on)
         local people = {}
         for i = 1, 20 do
             local name, class = Person(i)
-            people[i] = { name = name, class = class, group = math.floor((i - 1) / 5) + 1, online = i ~= 7 }
+            people[i] = { name = name, class = class, group = math.floor((i - 1) / 5) + 1, online = i ~= 7,
+                role = Role(i, class) }
         end
         local now, hour, week = GetServerTime(), 3600, 7 * 86400
         -- Earlier this week, however soon after the reset it is now.

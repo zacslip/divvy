@@ -7,7 +7,7 @@ local UI, Loot, Group = ns.UI, ns.Loot, ns.Group
 local Raid = {}
 ns.RaidUI = Raid
 
-local GROUP_W, GAP = 384, 6
+local GROUP_W, GAP = 400, 6
 local LEFT_W = 2 * GROUP_W + GAP                 -- two groups side by side; the loot totals fill the rest
 local TOTALS_W = UI.INNER_W - LEFT_W - GAP
 local HEAD, STRIP = 28, 74
@@ -104,8 +104,11 @@ local function BuildRow(parent, w, left)
     r:SetSize(w, 27)
     r.glow = UI.Fill(r, 4, 0, w - 8, 19, 1, 0.82, 0, 0.3)       -- the mouse is on them in the loot totals
     r.icon = UI.ClassIcon(r, 8, -1, 18)
+    r.role = r:CreateTexture(nil, "ARTWORK")
+    r.role:SetSize(15, 15)
+    r.role:SetPoint("TOPLEFT", 28, -2)
     r.name = CreateFrame("Button", nil, r)
-    r.name:SetPoint("TOPLEFT", 28, 0)
+    r.name:SetPoint("TOPLEFT", 44, 0)
     r.name:SetSize(128, 19)
     r.name.text = UI.Text(r.name, "", "GameFontHighlight", 2, -3, 126)
     local hl = r.name:CreateTexture(nil, "HIGHLIGHT")
@@ -113,11 +116,11 @@ local function BuildRow(parent, w, left)
     hl:SetColorTexture(1, 0.82, 0, 0.12)
     r.name:SetScript("OnClick", function() ns.Safe(ns.HistoryUI.ShowPlayer, r.person.name) end)
     UI.Tip(r.name, function() return r.person.name, L.PLAYER_TIP end)
-    r.n = UI.Text(r, "", "GameFontNormal", 156, -3, 20, "CENTER")      -- how many count
-    r.none = UI.Text(r, "", "GameFontHighlightSmall", 180, -4)
-    r.loot = UI.PieceRow(r, 180, -1, 4)
+    r.n = UI.Text(r, "", "GameFontNormal", 172, -3, 20, "CENTER")      -- how many count
+    r.none = UI.Text(r, "", "GameFontHighlightSmall", 196, -4)
+    r.loot = UI.PieceRow(r, 196, -1, 4)
     r.other = CreateFrame("Button", nil, r)
-    r.other:SetPoint("TOPLEFT", 262, -1)
+    r.other:SetPoint("TOPLEFT", 278, -1)
     r.other:SetSize(62, 17)
     r.other.text = UI.Text(r.other, "", "GameFontHighlightSmall", 0, -3, 60, "RIGHT")
     r.other:SetScript("OnClick", function() ns.Safe(ns.HistoryUI.ShowPlayer, r.person.name) end)
@@ -154,6 +157,7 @@ local function Fill(r, p, runs, run, mode)
     r.glow:SetPoint("TOPLEFT", 4, mode.row / 2 - 10)
     r.glow:SetHeight(mode.row)
     UI.SetClassIcon(r.icon, p.class ~= "" and p.class or nil)
+    UI.SetRoleIcon(r.role, p.role)
     r.name.text:SetText(UI.Name(p.name, p.class, p.online))
     r.loot.Set(items, mode.icon, nil, nil, mode.y)
     r.n:SetText(run and UI.Count(n) or "")
