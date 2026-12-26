@@ -134,17 +134,17 @@ function UI.Piece(parent, x, y, size, plain)
     end
     b:SetScript("OnEnter", function(self)
         if not self.it then return end
-        local x = self.it.x
+        local e = self.it.x
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        if x.i then
-            local ok = GameTooltip.SetItemByID and pcall(GameTooltip.SetItemByID, GameTooltip, x.i)
-            if not ok then pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. x.i) end
+        if e.i then
+            local ok = GameTooltip.SetItemByID and pcall(GameTooltip.SetItemByID, GameTooltip, e.i)
+            if not ok then pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. e.i) end
         else
             GameTooltip:AddLine(L.NO_ITEM, 1, 0.82, 0)
         end
-        if x.a == "a" then
-            if x.o then GameTooltip:AddLine(L.OFFSPEC, 1, 0.82, 0) end
-            if x.by then GameTooltip:AddLine(string.format(L.ADDED_BY, x.by), 0.6, 0.6, 0.6) end
+        if e.a == "a" then
+            if e.o then GameTooltip:AddLine(L.OFFSPEC, 1, 0.82, 0) end
+            if e.by then GameTooltip:AddLine(string.format(L.ADDED_BY, e.by), 0.6, 0.6, 0.6) end
             if not plain then GameTooltip:AddLine(L.CLICK_FIX, 0.6, 0.6, 0.6) end
         end
         GameTooltip:Show()

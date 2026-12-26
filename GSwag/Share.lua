@@ -267,12 +267,12 @@ function take.E(id, list)
                 w = Name(w), c = CLASSES[tonumber(c)], o = o == "1" or nil, by = Name(by) }
             local at
             for i, y in ipairs(s.e) do if y.k == k then at = i end end
-            if a == "a" and not x.w or a == "u" and not (x.i and x.r) then
-                at = nil                                    -- counted for nobody, or nothing to give: junk
-            elseif at then
+            -- Counted for nobody, or nothing to give: junk.
+            local junk = a == "a" and not x.w or a == "u" and not (x.i and x.r)
+            if at and not junk then
                 local y = s.e[at]
                 if Loot.Newer(x, y) then y.a, y.w, y.c, y.o, y.by, y.m = x.a, x.w, x.c, x.o, x.by, x.m end
-            elseif #s.e < MAX_LOOT then
+            elseif not junk and #s.e < MAX_LOOT then
                 s.e[#s.e + 1] = x
             end
         end
