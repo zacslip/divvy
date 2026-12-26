@@ -301,20 +301,60 @@ function UI.Movable(frame, key, place)
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)
     frame:EnableMouse(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving)
     local function Place()
         local at = ns.db[key]
         frame:ClearAllPoints()
         if at.left and at.top then frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at.left, at.top) else place() end
     end
-    frame:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        ns.db[key].left, ns.db[key].top = self:GetLeft(), self:GetTop()
-        Place()
-    end)
+    -- by = the frame itself, or a part of it that takes the mouse (its header).
+    function frame.DragBy(by)
+        by:EnableMouse(true)
+        by:RegisterForDrag("LeftButton")
+        by:SetScript("OnDragStart", function() frame:StartMoving() end)
+        by:SetScript("OnDragStop", function()
+            frame:StopMovingOrSizing()
+            ns.db[key].left, ns.db[key].top = frame:GetLeft(), frame:GetTop()
+            Place()
+        end)
+    end
+    frame.DragBy(frame)
     Place()
     return function() wipe(ns.db[key]); Place() end
+end
+
+-- The leather title bar over a movable window's top edge, w wide; ratio = the picture's width by its height. The bag
+-- stands out above and below the bar. All of it drags the window, the part above the window's own edge too.
+function UI.Header(frame, w, file, ratio)
+    local h = w / ratio
+    local up = 9 + 0.18 * h                           -- the bar's own top is 9 above the edge
+    local top = CreateFrame("Frame", nil, frame)
+    top:SetFrameLevel(frame:GetFrameLevel() + 20)     -- above a template's own title bar
+    top:SetSize(w, h)
+    top:SetPoint("TOP", frame, "TOP", 0, up)
+    local bar = top:CreateTexture(nil, "ARTWORK")
+    bar:SetAllPoints()
+    bar:SetTexture("Interface\\AddOns\\Divvy\\Media\\" .. file)
+    frame.DragBy(top)
+    frame:SetClampRectInsets(0, 0, up, 0)             -- and it can't be lost off the top of the screen
+    if frame.CloseButton then
+        frame.CloseButton:SetFrameLevel(top:GetFrameLevel() + 5)
+        frame.CloseButton:ClearAllPoints()
+        frame.CloseButton:SetPoint("CENTER", top, "RIGHT", -24, -0.05 * h)
+    end
+    return top
+end
+
+-- Takes the mouse for tips and highlights only: clicks and drags go to the window behind.
+function UI.HoverOnly(frame)
+    frame:EnableMouse(true)
+    if frame.SetMouseClickEnabled then frame:SetMouseClickEnabled(false) end
+end
+
+-- The purple behind someone who looted something that isn't assigned yet, as strong as Settings says.
+UI.SHADES = { LIGHT = 0.1, MEDIUM = 0.18, STRONG = 0.35 }
+function UI.SetDue(t, on)
+    t:SetColorTexture(0.64, 0.21, 0.93, UI.SHADES[ns.db.settings.dueShade] or UI.SHADES.MEDIUM)
+    t:SetShown(on)
 end
 
 -- A name in its class colour, grey when offline.

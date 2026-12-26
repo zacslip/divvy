@@ -91,8 +91,9 @@ end)
 
 local DEFAULTS = {
     schema = 3,
-    settings = { minimap = true, minimapAngle = 225, dropWindow = true, dropRares = false, minusKey = "SHIFT" },
-    window = {}, dropWindow = {},      -- where the two windows were dragged to
+    settings = { minimap = true, minimapAngle = 225, dropWindow = true, dropRares = false, minusKey = "SHIFT",
+        dueShade = "MEDIUM" },
+    window = {}, dropWindow = {}, mini = {},      -- where the windows were dragged to
     sessions = {},               -- oldest first
     errors = {},
 }
@@ -131,6 +132,8 @@ function ns.Slash(input)
     local cmd = strtrim(strlower(input or ""))
     if cmd == "" then
         ns.UI.Toggle()
+    elseif cmd == "small" then
+        ns.MiniUI.Toggle()
     elseif cmd == "minimap" then
         ns.db.settings.minimap = not ns.db.settings.minimap
         ns.Fire("SETTINGS")
@@ -138,6 +141,7 @@ function ns.Slash(input)
     elseif cmd == "center" then
         ns.UI.ResetPosition()
         ns.DropsUI.ResetPosition()
+        ns.MiniUI.ResetPosition()
         ns.Print(L.POSITION_RESET)
     elseif cmd == "errors" then
         if #ns.db.errors == 0 then ns.Print(L.NO_ERRORS) end
@@ -149,4 +153,4 @@ end
 
 SLASH_DIVVY1 = "/divvy"
 SlashCmdList.DIVVY = function(input) ns.Safe(ns.Slash, input) end
-function Divvy_OnAddonCompartmentClick() ns.Safe(ns.UI.Toggle) end
+function Divvy_OnAddonCompartmentClick(_, key) ns.Safe(key == "RightButton" and ns.MiniUI.Toggle or ns.UI.Toggle) end

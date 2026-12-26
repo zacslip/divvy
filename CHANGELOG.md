@@ -8,11 +8,12 @@ First version.
 - Each player's class and role (tank, healer or damage, as set in the game) beside their name.
 - It opens on the raid you're in. The list at the top picks any of your other raids this week.
 - When someone in your raid receives an epic, a small window shows it: +1 counts it, Someone else picks who got it, X leaves it out. It remembers where you drag it and can be turned off in Settings.
+- Right-click the minimap button for a small window with just the groups, counts and +1 buttons, to leave up while you raid.
 - Whoever looted something that isn't assigned yet is lit up in purple in their group.
 - With unassigned loot, the +1 beside a name asks which item they got, or counts one without an item.
 - Hold Shift and every +1 becomes a -1. The key can be Alt or Ctrl instead, in Settings.
 - "+1 other" beside a name is loot from your other raids this week.
-- Loot totals down the right of the Raid tab: everyone who has had loot this week, most first, from this raid, for the week and all time. Point at a name there and that player lights up in gold in the groups too, or the Benched button does if they're benched.
+- Loot totals down the right of the Raid tab: everyone who has had loot this week, most first, from this raid, for the week and all time. Point at a name there and that player lights up in gold in the groups too, and the other way round, or the Benched button does if they're benched.
 - Benched shows who was in this raid earlier this week but isn't here now.
 - Click an item to give it to someone else, mark it offspec (shown but not counted) or remove it.
 - Every column in the loot totals and History sorts: click its heading, and again to turn it round.

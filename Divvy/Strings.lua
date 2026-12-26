@@ -122,6 +122,10 @@ L.PLAYER_LAST = "Last loot: %s."
 L.PLAYER_NONE = "No raids with them yet."
 L.NONE_IN = "No loot from %s"
 
+-- The small window
+L.MINI_OTHER = "+%d"
+L.MINI_OTHER_TIP = "%d from other raids this week: %s"
+
 -- Settings
 L.SET_WINDOW = "Show the loot window"
 L.SET_WINDOW_HINT = "It opens by itself when someone in your raid receives an epic."
@@ -132,6 +136,9 @@ L.SET_MINIMAP_HINT = "Without it, /divvy opens the window."
 L.SET_KEY = "Hold this key to change +1 to -1"
 L.SET_KEY_HINT = "While you hold it, every +1 beside a name takes loot off instead."
 L.KEYS = { SHIFT = "Shift", ALT = "Alt", CTRL = "Ctrl" }
+L.SET_SHADE = "Purple highlight"
+L.SET_SHADE_HINT = "Behind the name of anyone who looted something that isn't assigned yet."
+L.SHADES = { LIGHT = "Light", MEDIUM = "Medium", STRONG = "Strong" }
 L.SET_CENTER = "Move the windows back"
 
 -- The bottom line
@@ -139,9 +146,9 @@ L.RESETS = "Weekly reset: %s"
 L.TEST_RAID = "Test data: nothing is saved"
 
 -- Minimap button and commands
-L.MINIMAP_TIP = "Click to open. Drag to move."
+L.MINIMAP_TIP = "Click to open. Right-click for the small window. Drag to move."
 L.MINIMAP_ON = "Minimap button shown."
 L.MINIMAP_OFF = "Minimap button hidden. /divvy minimap brings it back."
 L.POSITION_RESET = "Windows back where they started."
 L.NO_ERRORS = "No errors saved."
-L.HELP = "/divvy opens the window. /divvy minimap shows or hides the minimap button, /divvy center puts the windows back, /divvy errors lists saved errors."
+L.HELP = "/divvy opens the window. /divvy small opens the small one. /divvy minimap shows or hides the minimap button, /divvy center puts the windows back, /divvy errors lists saved errors."

@@ -26,10 +26,9 @@ local benchFirst = 1
 -- What's showing
 
 -- The runs, the one showing (nil: my raid group before it's inside, or nothing yet), and who's in it.
-local function Now()
+local function Look(pick)
     local runs = Loot.Runs()
-    local run = picked and Loot.Find(runs, picked)
-    if picked and not run then picked = nil end
+    local run = pick and Loot.Find(runs, pick)
     if not run then
         run = Loot.Now(runs)
         -- In a raid group but not inside: the next raid isn't known yet, and the last one isn't it.
@@ -39,6 +38,11 @@ local function Now()
     if Group.raid and #Group.people > 0 and (run == nil or run.live) then people = Group.people else people = Loot.People(run) end
     return runs, run, people
 end
+local function Now()
+    if picked and not Loot.Find(Loot.Runs(), picked) then picked = nil end
+    return Look(picked)
+end
+function Raid.Live() return Look(nil) end        -- the raid I'm in, whatever is picked here
 local function Run() return (select(2, Now())) end
 
 function Raid.ShowCurrent() picked, view = nil, nil end
@@ -97,13 +101,49 @@ local function ListRefresh(runs, run)
 end
 
 ---------------------------------------------------------------------------------------------------
+-- The +1 beside a name, here and in the small window. find() = the run it's for, parent() = the window it's in.
+function Raid.AddPlus(r, x, find, parent, left)
+    r.plus = UI.Button(r, L.PLUS, 42, x, 0, function()
+        local p = r.person
+        local go = UI.MinusHeld() and UI.Minus or UI.Plus
+        go(find, p.name, p.class, parent(), r.plus, left)
+    end, 19)
+    if r.plus.SetMotionScriptsWhileDisabled then r.plus:SetMotionScriptsWhileDisabled(true) end
+    UI.Tip(r.plus, function()
+        local name = r.person.name
+        if UI.MinusHeld() then return string.format(r.has and L.MINUS_TIP or L.MINUS_NONE, name) end
+        if not r.plus:IsEnabled() then return L.PLUS_OFF, L.PLUS_OFF_2 end
+        local pick = #Loot.Unassigned(find()) > 0
+        return string.format(L.PLUS_TIP, name), string.format(pick and L.PLUS_TIP_PICK or L.PLUS_TIP_KEY, UI.KeyName())
+    end)
+end
+function Raid.SetPlus(r, run)
+    local minus = UI.MinusHeld()
+    r.plus:SetText(minus and L.MINUS or L.PLUS)
+    r.plus:SetEnabled(run ~= nil and (not minus or r.has))
+end
+
+-- What they looted from the run that isn't assigned yet, as text; nil for nothing.
+function Raid.Waits(run, name)
+    local out = {}
+    for _, it in ipairs(Loot.Unassigned(run)) do if it.x.r == name then out[#out + 1] = UI.ItemName(it.x.i) end end
+    return #out > 0 and table.concat(out, ", ") or nil
+end
+
+-- Lights up line (a player here, or a line of the loot totals) while the mouse is on o.
+local over, Glow
+local function Lit(o, line)
+    o:HookScript("OnEnter", function() over = line; Glow() end)
+    o:HookScript("OnLeave", function() if over == line then over = nil; Glow() end end)
+end
+
 -- A player's row, in a group or on the bench
 
 local function BuildRow(parent, w, left)
     local r = CreateFrame("Frame", nil, parent)
     r:SetSize(w, 27)
     r.glow = UI.Fill(r, 4, 0, w - 8, 19, 1, 0.82, 0, 0.3)       -- the mouse is on them in the loot totals
-    r.due = UI.Fill(r, 4, 0, w - 8, 19, 0.64, 0.21, 0.93, 0.35)     -- they looted something that isn't assigned yet
+    r.due = UI.Fill(r, 4, 0, w - 8, 19, 1, 1, 1, 0)      -- they looted something that isn't assigned yet
     r.icon = UI.ClassIcon(r, 8, -1, 18)
     r.role = r:CreateTexture(nil, "ARTWORK")
     r.role:SetSize(15, 15)
@@ -128,27 +168,14 @@ local function BuildRow(parent, w, left)
     r.other.text = UI.Text(r.other, "", "GameFontHighlightSmall", 0, -3, 60, "RIGHT")
     r.other:SetScript("OnClick", function() ns.Safe(ns.HistoryUI.ShowPlayer, r.person.name) end)
     UI.Tip(r.other, function() return string.format(L.OTHER_TIP, r.person.name, r.otherN), table.concat(r.raids, ", ") end)
-    r.plus = UI.Button(r, L.PLUS, 42, w - 50, 0, function()
-        local p = r.person
-        local go = UI.MinusHeld() and UI.Minus or UI.Plus
-        go(Run, p.name, p.class, _G.DivvyFrame, r.plus, left)
-    end, 19)
-    if r.plus.SetMotionScriptsWhileDisabled then r.plus:SetMotionScriptsWhileDisabled(true) end
-    UI.Tip(r.plus, function()
-        local name = r.person.name
-        if UI.MinusHeld() then return string.format(r.has and L.MINUS_TIP or L.MINUS_NONE, name) end
-        if not r.plus:IsEnabled() then return L.PLUS_OFF, L.PLUS_OFF_2 end
-        local pick = #Loot.Unassigned(Run()) > 0
-        return string.format(L.PLUS_TIP, name), string.format(pick and L.PLUS_TIP_PICK or L.PLUS_TIP_KEY, UI.KeyName())
-    end)
+    Raid.AddPlus(r, w - 50, Run, function() return _G.DivvyFrame end, left)
+    UI.HoverOnly(r)
+    Lit(r, r)
+    for _, o in ipairs({ r.name, r.other, r.plus }) do Lit(o, r) end
+    for _, o in ipairs(r.loot.b) do Lit(o, r) end
     return r
 end
 
-local function Button(r, run)
-    local minus = UI.MinusHeld()
-    r.plus:SetText(minus and L.MINUS or L.PLUS)
-    r.plus:SetEnabled(run ~= nil and (not minus or r.has))
-end
 local function Fill(r, p, runs, run, mode)
     r.person = p
     local items, n = Loot.Of(run, p.name)
@@ -161,9 +188,7 @@ local function Fill(r, p, runs, run, mode)
         t:SetPoint("TOPLEFT", 4, mode.row / 2 - 10)
         t:SetHeight(mode.row)
     end
-    local waits = {}
-    for _, it in ipairs(Loot.Unassigned(run)) do if it.x.r == p.name then waits[#waits + 1] = UI.ItemName(it.x.i) end end
-    r.waits = #waits > 0 and table.concat(waits, ", ") or nil
+    r.waits = Raid.Waits(run, p.name)
     UI.SetClassIcon(r.icon, p.class ~= "" and p.class or nil)
     UI.SetRoleIcon(r.role, p.role)
     r.name.text:SetText(UI.Name(p.name, p.class, p.online))
@@ -173,7 +198,7 @@ local function Fill(r, p, runs, run, mode)
     r.otherN, r.raids = Loot.Other(runs, run, p.name)
     r.other:SetShown(r.otherN > 0)
     r.other.text:SetText(UI.BLUE .. string.format(L.OTHER, r.otherN) .. "|r")
-    Button(r, run)
+    Raid.SetPlus(r, run)
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -183,16 +208,15 @@ end
 local TOTAL_ROW, TOTAL_ROWS, TOTAL_TOP = 16, 38, 50
 local totalFirst = 1
 local totalSort = { key = "total", up = false }
-local over                       -- the line the mouse is on
-
--- That line in gold, and the same player in the groups, or the Benched button (and their row there when it's open).
-local function Glow()
-    local who = over and over:IsShown() and over.who or nil
-    for _, r in ipairs(page.totals.rows) do r.glow:SetShown(who ~= nil and r == over) end
+-- The player under the mouse in gold: their line in the totals, in their group, and the Benched button (and their
+-- row there when it's open).
+function Glow()
+    local who = over and over:IsVisible() and (over.who or over.person and over.person.name) or nil
+    for _, r in ipairs(page.totals.rows) do r.glow:SetShown(who ~= nil and r.who == who) end
     local function Light(r)
         local on = who ~= nil and r.person ~= nil and r.person.name == who
         r.glow:SetShown(on)
-        r.due:SetShown(r.waits ~= nil and not on)
+        UI.SetDue(r.due, r.waits ~= nil and not on)
     end
     for _, box in ipairs(page.groups) do for _, r in ipairs(box.rows) do Light(r) end end
     for _, r in ipairs(page.benched.rows) do Light(r) end
@@ -224,8 +248,7 @@ local function Totals()
         r.ever = UI.Text(r, "", "GameFontHighlightSmall", TOTALS_W - 58, -3, 50, "CENTER")
         r:SetScript("OnClick", function() ns.Safe(ns.HistoryUI.ShowPlayer, r.who) end)
         UI.Tip(r, function() return r.who, L.PLAYER_TIP end)
-        r:HookScript("OnEnter", function() over = r; Glow() end)
-        r:HookScript("OnLeave", function() if over == r then over = nil; Glow() end end)
+        Lit(r, r)
         t.rows[i] = r
     end
     t:EnableMouseWheel(true)
@@ -351,16 +374,16 @@ function Raid.Build(parent)
 end
 
 -- Everyone in their group; whoever has no group, or whose group is full, in the first free place.
-local function Places(people, mode)
+function Raid.Places(people, groups)
     local by, spare, extra = {}, {}, {}
-    for g = 1, mode.groups do by[g] = {} end
+    for g = 1, groups do by[g] = {} end
     for _, p in ipairs(people) do
         local g = by[p.group]
         if g and #g < 5 then g[#g + 1] = p else spare[#spare + 1] = p end
     end
     for _, p in ipairs(spare) do
         local put
-        for g = 1, mode.groups do if #by[g] < 5 then put = by[g] break end end
+        for g = 1, groups do if #by[g] < 5 then put = by[g] break end end
         put = put or extra
         put[#put + 1] = p
     end
@@ -386,7 +409,7 @@ function Raid.Refresh()
     local runs, run, people = Now()
     local mode = #people > 20 and BIG or SMALL
     for _, p in ipairs(people) do if (p.group or 1) > 4 then mode = BIG end end
-    local places, extra = Places(people, mode)
+    local places, extra = Raid.Places(people, mode.groups)
     local bench = run and Loot.Benched(run, people) or {}
     for _, p in ipairs(extra) do bench[#bench + 1] = p end
 
@@ -441,9 +464,9 @@ function Raid.Keys()
     local held = UI.MinusHeld() and page.run ~= nil
     page.sub:SetText(held and UI.RED .. string.format(L.KEY_HELD, UI.KeyName()) .. "|r" or ns.GREY .. (page.where or "") .. "|r")
     for _, box in ipairs(page.groups) do
-        for _, r in ipairs(box.rows) do if r.person then Button(r, page.run) end end
+        for _, r in ipairs(box.rows) do if r.person then Raid.SetPlus(r, page.run) end end
     end
-    for _, r in ipairs(page.benched.rows) do if r.person then Button(r, page.run) end end
+    for _, r in ipairs(page.benched.rows) do if r.person then Raid.SetPlus(r, page.run) end end
 end
 ns.OnEvent("MODIFIER_STATE_CHANGED", function() if page and page:IsVisible() then Raid.Keys() end end)
 

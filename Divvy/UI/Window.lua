@@ -41,22 +41,6 @@ local function BuildTab(key, label, x, y, w, h, before)
     end, h)
 end
 
--- The title: a leather bar across the top with the logo and the name on it, and the X at its right end.
-local function BuildHeader()
-    local top = CreateFrame("Frame", nil, frame)     -- above the template's own title bar
-    top:SetAllPoints()
-    top:SetFrameLevel(frame:GetFrameLevel() + 20)
-    local bar = top:CreateTexture(nil, "ARTWORK")
-    bar:SetTexture("Interface\\AddOns\\Divvy\\Media\\title")
-    bar:SetSize(W + 12, 68)
-    bar:SetPoint("CENTER", top, "TOP", 0, 8)
-    if frame.CloseButton then
-        frame.CloseButton:SetFrameLevel(top:GetFrameLevel() + 5)
-        frame.CloseButton:ClearAllPoints()
-        frame.CloseButton:SetPoint("CENTER", bar, "RIGHT", -34, 0)
-    end
-end
-
 -- Keys pass through to the game except the Escape that closes the window. The game doesn't let
 -- addons change that in a fight: Escape still closes the window then, but the game sees it too.
 local function Keys(pass)
@@ -93,7 +77,7 @@ local function Build()
     end)
     ns.OnEvent("PLAYER_REGEN_DISABLED", function() Keys(true) end)
 
-    BuildHeader()
+    UI.Header(frame, W + 12, "title", 24.5)
     BuildTab("raid", L.TAB_RAID, PAD, -30, 110, 25, ns.RaidUI.ShowCurrent)
     BuildTab("history", L.TAB_HISTORY, PAD + 114, -30, 110, 25, ns.HistoryUI.ShowThisWeek)
     BuildTab("settings", L.TAB_SETTINGS, W - 86, -32, 74, 20)

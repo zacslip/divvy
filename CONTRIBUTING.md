@@ -27,6 +27,7 @@ with 40, and past weeks. It's kept apart from the real lists. The CurseForge bui
 | `UI/Menus.lua` | The small menus: which item, take which off, fix, pick a player. |
 | `UI/Raid.lua`, `UI/History.lua`, `UI/Settings.lua` | The pages. |
 | `UI/Drops.lua` | The loot window. |
+| `UI/Mini.lua` | The small window: groups, counts and +1. |
 | `UI/Window.lua`, `UI/Minimap.lua` | The main window and the minimap button. |
 | `Dev.lua` | The test data. |
 

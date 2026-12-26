@@ -108,6 +108,46 @@ do
     check(Lit() == 2, "and it stays through a refresh")
     line._scripts.OnLeave(line)
     check(Lit() == 0, "until the mouse leaves")
+    local row = Row("Raider Sg")
+    for _, o in ipairs({ row, row.name, row.plus }) do
+        o._scripts.OnEnter(o)
+        check(line.glow:IsShown() and Lit() == 2, "and from the group to the loot totals")
+        o._scripts.OnLeave(o)
+        check(Lit() == 0, "until it leaves there")
+    end
+end
+
+-- The small window.
+DivvyMinimapButton:Click("RightButton")
+do
+    local main = DivvyFrame:IsShown()
+    local function Small(name)
+        return find(function(o) return o.plus and o.person and o.person.name == name and o:IsVisible() and o._parent._parent == DivvyMini end)
+    end
+    check(DivvyMini:IsShown() and main and Small("Bluey Heeler") and Small("Raider Se"), "a right click on the minimap button opens the small window")
+    check(Plain(Small("Bluey Heeler").n._text) == tostring(Count("Bluey Heeler")) and not Small("Raider Se").loot, "with counts, and no items")
+    Drop("Raider Sg", 279032)
+    check(Small("Raider Sg").due:IsShown() and not Small("Raider Se").due:IsShown(), "whoever looted something is lit up there too")
+    local had = Count("Raider Sg")
+    Small("Raider Sg").plus:Click()
+    check(Seen("What did Raider Sg get?"), "its +1 asks the same thing")
+    Click(L.GIVE)
+    check(Count("Raider Sg") == had + 1 and Plain(Small("Raider Sg").n._text) == tostring(had + 1) and not Small("Raider Sg").due:IsShown(), "and counts it")
+    Hold("SHIFT")
+    check(Small("Raider Sg").plus._text == L.MINUS and not Small("Raider Sh").plus._enabled, "the key makes it -1 there too")
+    Hold(nil)
+    Loot.TakeOff(Loot.Of(Loot.Now(Loot.Runs()), "Raider Sg")[had + 1])
+    for _, it in ipairs(Loot.Unassigned(Loot.Now(Loot.Runs()))) do if it.x.r == "Raider Sg" then Loot.Skip(it) end end
+    -- Both headers drag their window, and it stays where it was put.
+    for key, window in pairs({ window = DivvyFrame, mini = DivvyMini }) do
+        local header = find(function(o) return o._parent == window and o._scripts.OnDragStart and o ~= window end)
+        window._left, window._top = 321, 456
+        header._scripts.OnDragStart(header)
+        header._scripts.OnDragStop(header)
+        check(ns.db[key].left == 321 and ns.db[key].top == 456, "the header drags the " .. key)
+    end
+    DivvyMinimapButton:Click("RightButton")
+    check(not DivvyMini:IsShown() and DivvyFrame:IsShown(), "another right click closes just the small one")
 end
 
 -- The next day someone sits out.

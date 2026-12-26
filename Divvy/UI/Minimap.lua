@@ -1,4 +1,4 @@
--- Minimap button: click to open, drag around the minimap's edge. /divvy minimap hides it.
+-- Minimap button: click to open, right click for the small window, drag around the minimap's edge. /divvy minimap hides it.
 local ADDON, ns = ...
 local L = ns.L
 local UI = ns.UI
@@ -18,6 +18,7 @@ local function Build()
     b:SetFrameStrata("MEDIUM")
     b:SetFrameLevel(8)
     b:RegisterForDrag("LeftButton")
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
     local icon = b:CreateTexture(nil, "ARTWORK")
     icon:SetSize(21, 21)
@@ -39,7 +40,7 @@ local function Build()
         end)
     end)
     b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
-    b:SetScript("OnClick", function() ns.Safe(UI.Toggle) end)
+    b:SetScript("OnClick", function(_, key) ns.Safe(key == "RightButton" and ns.MiniUI.Toggle or UI.Toggle) end)
     UI.Tip(b, function() return L.ADDON, L.MINIMAP_TIP end)
     button = b
     Place()

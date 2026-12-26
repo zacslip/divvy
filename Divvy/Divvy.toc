@@ -22,6 +22,7 @@ UI\Widgets.lua
 UI\Menus.lua
 UI\Drops.lua
 UI\Raid.lua
+UI\Mini.lua
 UI\History.lua
 UI\Settings.lua
 UI\Window.lua
