@@ -5,7 +5,7 @@ local L = ns.L
 local UI = {}
 ns.UI = UI
 
-UI.INNER_W = 1122                -- the pages' width
+UI.INNER_W = 1140                -- the pages' width
 UI.ICON = "Interface\\AddOns\\Divvy\\Media\\icon"
 
 -- Blizzard's frame template closes through its panel system, which is blocked in combat and taints
@@ -343,6 +343,58 @@ function UI.Header(frame, w, file, ratio)
         frame.CloseButton:SetPoint("CENTER", top, "RIGHT", -24, -0.05 * h)
     end
     return top
+end
+
+-- A scroll bar in the game's own look: arrows at the ends and a knob to drag. onScroll(first) = the first line to
+-- show. b.Set(first, lines, fits) puts it where the list is; it hides when everything fits.
+local BAR = "Interface\\Buttons\\UI-ScrollBar-"
+function UI.ScrollBar(parent, onScroll)
+    local b = CreateFrame("Slider", nil, parent)
+    b:SetWidth(16)
+    b:SetOrientation("VERTICAL")
+    b:SetValueStep(1)
+    b:SetObeyStepOnDrag(true)
+    b:EnableMouse(true)
+    b.track = b:CreateTexture(nil, "BACKGROUND")
+    b.track:SetAllPoints()
+    b.track:SetColorTexture(0, 0, 0, 0.5)
+    b.knob = b:CreateTexture(nil, "ARTWORK")
+    b.knob:SetTexture(BAR .. "Knob")
+    b.knob:SetTexCoord(0.2, 0.8, 0.125, 0.875)
+    b.knob:SetSize(18, 24)
+    b:SetThumbTexture(b.knob)
+    local setting, at, last = false, 1, 1
+    local function Arrow(name, step, ...)
+        local a = CreateFrame("Button", nil, b)
+        a:SetSize(18, 16)
+        a:SetPoint(...)
+        for _, look in ipairs({ "Up", "Down", "Disabled" }) do
+            local t = a:CreateTexture(nil, "ARTWORK")
+            t:SetAllPoints()
+            t:SetTexture(BAR .. name .. "-" .. look)
+            t:SetTexCoord(0.2, 0.8, 0.25, 0.75)
+            if look == "Up" then a:SetNormalTexture(t) elseif look == "Down" then a:SetPushedTexture(t) else a:SetDisabledTexture(t) end
+        end
+        a:SetScript("OnClick", function() ns.Safe(onScroll, math.max(1, math.min(at + step, last))) end)
+        return a
+    end
+    b.up = Arrow("ScrollUpButton", -1, "BOTTOM", b, "TOP", 0, 0)
+    b.down = Arrow("ScrollDownButton", 1, "TOP", b, "BOTTOM", 0, 0)
+    b:SetScript("OnValueChanged", function(_, v)
+        v = math.floor(v + 0.5)
+        if not setting and v ~= at then ns.Safe(onScroll, v) end
+    end)
+    function b.Set(first, lines, fits)
+        at, last = first, math.max(1, lines - fits + 1)
+        b:SetShown(last > 1)
+        setting = true
+        b:SetMinMaxValues(1, last)
+        b:SetValue(first)
+        setting = false
+        b.up:SetEnabled(first > 1)
+        b.down:SetEnabled(first < last)
+    end
+    return b
 end
 
 -- Takes the mouse for tips and highlights only: clicks and drags go to the window behind.

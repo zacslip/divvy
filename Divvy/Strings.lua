@@ -47,7 +47,7 @@ L.BENCHED_TIP_2 = "In this raid earlier this week, but not here now."
 L.BENCHED_HINT = "In %s earlier this week, but not here now"
 
 L.TOTALS = "Loot totals"
-L.TOTALS_EMPTY = "Nobody has had loot this week."
+L.TOTALS_EMPTY = "Everyone from this week's raids shows here."
 L.COL_RAID = "Raid"
 L.COL_WEEK = "Week"
 

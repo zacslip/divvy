@@ -313,11 +313,33 @@ do
     check(#t.raids == 3 and #Loot.Unassigned(Loot.Now(Loot.Runs())) == 0 and #Loot.Weeks() >= 6, "test data: all three raids and past weeks, nothing to give out")
     Click("Fake loot")
     check(#Loot.Unassigned(Loot.Now(Loot.Runs())) == 1, "until Fake loot")
-    for raid, size in pairs({ ["Barrow Deeps"] = 10, ["Onyxia's Lair"] = 40, ["Hyjal Summit"] = 20 }) do
+    for _, w in ipairs({ { "Barrow Deeps", 10 }, { "Onyxia's Lair", 40 }, { "Hyjal Summit", 20 } }) do
+        local raid, size = w[1], w[2]
         Pick(raid)
         check(#findAll(function(o) return o.plus and o.person and o:IsVisible() end) == size, raid .. " has " .. size .. " players")
     end
-    Pick("Hyjal Summit")
+    -- The loot totals scroll through everyone.
+    local bar = find(function(o) return o.knob and o:IsVisible() end)
+    local function Lines() return findAll(function(o) return o.rank and o.who and o:IsVisible() end) end
+    local shown = #Lines()
+    check(bar and shown < 40 and bar._max == 40 - shown + 1 and Lines()[1].rank._text == 1, "40 players: the loot totals get a scroll bar")
+    check(not bar.up._enabled and bar.down._enabled, "at the top, only down")
+    bar:SetValue(bar._max)
+    check(Lines()[shown].rank._text == 40 and bar.up._enabled and not bar.down._enabled, "dragged to the end: the last player")
+    bar.up:Click()
+    check(Lines()[shown].rank._text == 39 and bar:GetValue() == bar._max - 1, "the arrow goes up one")
+    bar._parent._scripts.OnMouseWheel(bar._parent, 1)
+    check(Lines()[shown].rank._text == 36, "and the mouse wheel three")
+    bar:SetValue(1)
+    local seen = {}
+    for _, l in ipairs(Lines()) do seen[l.who] = true end
+    local hidden = find(function(o) return o.plus and o.person and o:IsVisible() and not seen[o.person.name] end)
+    if hidden then
+        hidden._scripts.OnEnter(hidden)
+        check(find(function(o) return o.rank and o.who == hidden.person.name and o:IsVisible() and o.glow:IsShown() end), "pointing at someone further down scrolls to them")
+        hidden._scripts.OnLeave(hidden)
+    end
+    bar:SetValue(1)
 end
 local had = Count("Bluey Quokka")
 Row("Bluey Quokka").plus:Click()
@@ -371,8 +393,8 @@ do
         Tick(1)
         Click(L.TAB_RAID)
         local list = findAll(function(o) return o.who and o.rank and o:IsVisible() end)
-        check(#list == 2 and list[1].who == "Aa Aa" and Plain(list[1].here._text) == "1" and Plain(list[1].week._text) == "3" and Plain(list[1].ever._text) == "8" and list[2].who == "Bb Bb",
-            "loot totals: who's had loot this week, most first, for the raid showing, the week and all time")
+        check(#list == 4 and list[1].who == "Aa Aa" and Plain(list[1].here._text) == "1" and Plain(list[1].week._text) == "3" and Plain(list[1].ever._text) == "8" and list[2].who == "Bb Bb" and Plain(list[4].week._text) == "0",
+            "loot totals: everyone from this week, most first, for the raid showing, the week and all time")
         -- Every heading sorts, and a second click turns it round.
         local function First() return find(function(o) return o.who and o.rank and o:IsVisible() end).who end
         for _, w in ipairs({ { "here", "Bb Bb" }, { "ever", "Aa Aa" }, { "total", "Aa Aa" }, { "name", "Aa Aa" } }) do

@@ -111,6 +111,15 @@ function methods.GetEffectiveScale() return 1 end
 function methods.GetLeft(self) return self._left or 100 end
 function methods.GetTop(self) return self._top or 500 end
 function methods.GetStringWidth(self) return 6 * #tostring(self._text or "") end
+function methods.SetMinMaxValues(self, a, b) self._min, self._max = a, b end
+function methods.GetValue(self) return self._value end
+function methods.SetValue(self, v)
+    v = math.max(self._min or v, math.min(self._max or v, v))
+    if v ~= self._value then
+        self._value = v
+        if self._scripts.OnValueChanged then self._scripts.OnValueChanged(self, v, false) end
+    end
+end
 function methods.SetPropagateKeyboardInput(self, v)
     assert(not FAKE.combat, "SetPropagateKeyboardInput is blocked in combat")
     self._propagate = v

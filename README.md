@@ -14,7 +14,7 @@ Open it with `/divvy` or the minimap button. Right-click the button, or type `/d
 - **Unassigned loot**: when someone in the raid receives an epic, a small window shows it. **+1** counts it
   for them, **Someone else** picks who got it, **X** leaves it out. The Raid tab has the same list.
 - **+n other**: loot from your other raids this week.
-- **Loot totals**: everyone who has had loot this week, most first.
+- **Loot totals**: everyone from this week's raids, most loot first.
 - **Benched**: people who were in this raid earlier this week but aren't here now.
 - **Click an item** to move it to someone else, mark it offspec (shown, not counted) or remove it.
 - **History**: everyone from your raids, a week at a time, with a column per raid:

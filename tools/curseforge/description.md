@@ -9,7 +9,7 @@ Open it with **/divvy** or the minimap button. Right-click the button, or type *
 - Click **+1** next to a name when they get a piece of loot. Hold **Shift** and it's a **-1** (or pick Alt or Ctrl in Settings).
 - The list at the top picks another of your raids this week.
 - **+1 other** beside a name is loot from your other raids this week.
-- **Loot totals** lists everyone who has had loot this week, most first.
+- **Loot totals** lists everyone from this week's raids, most loot first.
 - **Benched** shows who was in this raid earlier this week but isn't here now.
 
 **Unassigned loot**

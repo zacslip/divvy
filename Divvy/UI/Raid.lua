@@ -130,9 +130,13 @@ function Raid.Waits(run, name)
 end
 
 -- Lights up line (a player here, or a line of the loot totals) while the mouse is on o.
-local over, Glow
+local over, Glow, Reveal
 local function Lit(o, line)
-    o:HookScript("OnEnter", function() over = line; Glow() end)
+    o:HookScript("OnEnter", function()
+        over = line
+        if line.person then Reveal(line.person.name) end
+        Glow()
+    end)
     o:HookScript("OnLeave", function() if over == line then over = nil; Glow() end end)
 end
 
@@ -201,10 +205,11 @@ local function Fill(r, p, runs, run, mode)
 end
 
 ---------------------------------------------------------------------------------------------------
--- The loot totals: everyone who's had loot this week, from the raid showing, the
+-- The loot totals: everyone from this week's raids and my raid group, with their loot from the raid showing, the
 -- week, and all time. Most this week first, until a heading is clicked.
 
 local TOTAL_ROW, TOTAL_ROWS, TOTAL_TOP = 16, 38, 50
+local LIST_W = TOTALS_W - 18                     -- the scroll bar has the rest
 local totalFirst = 1
 local totalSort = { key = "total", up = false }
 -- The player under the mouse in gold: their line in the totals, in their group, and the Benched button (and their
@@ -224,6 +229,42 @@ function Glow()
     if benched or view == "bench" then page.bench:LockHighlight() else page.bench:UnlockHighlight() end
 end
 
+local everyone, room = {}, 1       -- the whole list, and how many lines there's room for
+
+-- The part of the list that's scrolled to.
+local function DrawTotals()
+    local t = page.totals
+    totalFirst = math.max(1, math.min(totalFirst, #everyone - room + 1))
+    for i, r in ipairs(t.rows) do
+        local p = i <= room and everyone[totalFirst + i - 1] or nil
+        r:SetShown(p ~= nil)
+        r.who = p and p.name
+        if p then
+            r.rank:SetText(totalFirst + i - 1)
+            r.name:SetText(UI.Name(p.name, p.class))
+            r.here:SetText(UI.Count(p.here))
+            r.week:SetText(UI.Count(p.total))
+            r.ever:SetText(UI.Count(p.ever))
+        end
+    end
+    t.bar.Set(totalFirst, #everyone, room)
+end
+local function ScrollTo(first)
+    totalFirst = first
+    if GameTooltip then GameTooltip:Hide() end       -- it names whoever was on that line before
+    DrawTotals()
+    Glow()
+end
+-- Scrolls to someone when their line isn't showing.
+function Reveal(name)
+    for i, p in ipairs(everyone) do
+        if p.name == name and (i < totalFirst or i >= totalFirst + room) then
+            totalFirst = i - math.floor(room / 2)
+            DrawTotals()
+        end
+    end
+end
+
 local function Totals()
     local t = UI.Box(page, LEFT_W + GAP, 0, TOTALS_W, 100)
     UI.BoxTitle(t, L.TOTALS, TOTALS_W)
@@ -232,69 +273,52 @@ local function Totals()
     for i = 1, 4 do t.heads[i] = UI.Heading(t, totalSort, function() totalFirst = 1; UI.Refresh() end) end
     t.empty = UI.Text(t, L.TOTALS_EMPTY, "GameFontDisable", 16, -90, TOTALS_W - 32, "CENTER")
     t.empty:SetWordWrap(true)
-    t.shown = UI.Text(t, "", "GameFontDisableSmall", 10, 0, TOTALS_W - 20, "CENTER")
     t.rows = {}
     for i = 1, TOTAL_ROWS do
         local r = CreateFrame("Button", nil, t)
         r:SetPoint("TOPLEFT", 4, -TOTAL_TOP - (i - 1) * TOTAL_ROW)
-        r:SetSize(TOTALS_W - 8, TOTAL_ROW)
-        if i % 2 == 1 then UI.Fill(r, 0, 0, TOTALS_W - 8, TOTAL_ROW, 1, 1, 1, 0.04) end
-        r.glow = UI.Fill(r, 0, 0, TOTALS_W - 8, TOTAL_ROW, 1, 0.82, 0, 0.3)
+        r:SetSize(LIST_W - 6, TOTAL_ROW)
+        if i % 2 == 1 then UI.Fill(r, 0, 0, LIST_W - 6, TOTAL_ROW, 1, 1, 1, 0.04) end
+        r.glow = UI.Fill(r, 0, 0, LIST_W - 6, TOTAL_ROW, 1, 0.82, 0, 0.3)
         r.rank = UI.Text(r, "", "GameFontDisableSmall", 4, -3, 20, "RIGHT")
-        r.name = UI.Text(r, "", "GameFontHighlightSmall", 32, -3, TOTALS_W - 196)
-        r.here = UI.Text(r, "", "GameFontHighlightSmall", TOTALS_W - 162, -3, 50, "CENTER")
-        r.week = UI.Text(r, "", "GameFontHighlightSmall", TOTALS_W - 110, -3, 50, "CENTER")
-        r.ever = UI.Text(r, "", "GameFontHighlightSmall", TOTALS_W - 58, -3, 50, "CENTER")
+        r.name = UI.Text(r, "", "GameFontHighlightSmall", 32, -3, LIST_W - 196)
+        r.here = UI.Text(r, "", "GameFontHighlightSmall", LIST_W - 162, -3, 50, "CENTER")
+        r.week = UI.Text(r, "", "GameFontHighlightSmall", LIST_W - 110, -3, 50, "CENTER")
+        r.ever = UI.Text(r, "", "GameFontHighlightSmall", LIST_W - 58, -3, 50, "CENTER")
         r:SetScript("OnClick", function() ns.Safe(ns.HistoryUI.ShowPlayer, r.who) end)
         UI.Tip(r, function() return r.who, L.PLAYER_TIP end)
         Lit(r, r)
         t.rows[i] = r
     end
+    t.bar = UI.ScrollBar(t, ScrollTo)
+    t.bar:SetPoint("TOPRIGHT", -5, -TOTAL_TOP - 16)
+    t.bar:SetPoint("BOTTOMRIGHT", -5, 22)
     t:EnableMouseWheel(true)
-    t:SetScript("OnMouseWheel", function(_, d)
-        totalFirst = totalFirst + (d > 0 and -3 or 3)
-        if GameTooltip then GameTooltip:Hide() end       -- it names whoever was on that line before
-        ns.Safe(UI.Refresh)
-    end)
+    t:SetScript("OnMouseWheel", function(_, d) ns.Safe(ScrollTo, totalFirst + (d > 0 and -3 or 3)) end)
     return t
 end
 
-local function FillTotals(runs, run, h)
-    local t, had = page.totals, {}
+local function FillTotals(runs, run, people, h)
+    local t, seen = page.totals, {}
     local _, all = Loot.AllTime()
-    for _, r in ipairs(Loot.Table(runs).rows) do
-        if r.total > 0 then
-            r.here, r.ever = select(2, Loot.Of(run, r.name)), all[r.name].total
-            had[#had + 1] = r
-        end
+    everyone = Loot.Table(runs).rows
+    for _, p in ipairs(everyone) do seen[p.name] = true end
+    for _, p in ipairs(people) do
+        if not seen[p.name] then everyone[#everyone + 1] = { name = p.name, class = p.class, total = 0 } end
     end
-    UI.SortRows(had, totalSort, function(r) return r[totalSort.key] end)
-    local any = #had > 0
+    for _, p in ipairs(everyone) do
+        p.here, p.ever = select(2, Loot.Of(run, p.name)), all[p.name] and all[p.name].total or 0
+    end
+    UI.SortRows(everyone, totalSort, function(p) return p[totalSort.key] end)
+    local any = #everyone > 0
     t.heads[1].Set("name", any and L.COL_PLAYER or nil, 36, -28, 90, 18)
-    t.heads[2].Set("here", any and L.COL_RAID or nil, TOTALS_W - 158, -28, 50, 18, true, L.RAID_TOTAL_TIP)
-    t.heads[3].Set("total", any and L.COL_WEEK or nil, TOTALS_W - 106, -28, 50, 18, true, L.WEEK_TOTAL_TIP)
-    t.heads[4].Set("ever", any and L.COL_ALL or nil, TOTALS_W - 54, -28, 50, 18, true, L.ALL_TOTAL_TIP)
+    t.heads[2].Set("here", any and L.COL_RAID or nil, LIST_W - 158, -28, 50, 18, true, L.RAID_TOTAL_TIP)
+    t.heads[3].Set("total", any and L.COL_WEEK or nil, LIST_W - 106, -28, 50, 18, true, L.WEEK_TOTAL_TIP)
+    t.heads[4].Set("ever", any and L.COL_ALL or nil, LIST_W - 54, -28, 50, 18, true, L.ALL_TOTAL_TIP)
     t:SetHeight(h)
-    t.empty:SetShown(#had == 0)
-    local fits = math.min(TOTAL_ROWS, math.floor((h - TOTAL_TOP - 4) / TOTAL_ROW))
-    local more = #had > fits
-    if more then fits = fits - 1 end                 -- the last line says how many there are
-    totalFirst = math.max(1, math.min(totalFirst, #had - fits + 1))
-    for i, r in ipairs(t.rows) do
-        local p = i <= fits and had[totalFirst + i - 1] or nil
-        r:SetShown(p ~= nil)
-        if p then
-            r.who = p.name
-            r.rank:SetText(totalFirst + i - 1)
-            r.name:SetText(UI.Name(p.name, p.class))
-            r.here:SetText(UI.Count(p.here))
-            r.week:SetText(UI.Count(p.total))
-            r.ever:SetText(UI.Count(p.ever))
-        end
-    end
-    t.shown:SetText(more and string.format(L.DROPS_MORE, totalFirst, totalFirst + fits - 1, #had) or "")
-    t.shown:ClearAllPoints()
-    t.shown:SetPoint("TOPLEFT", 10, -TOTAL_TOP - fits * TOTAL_ROW - 3)
+    t.empty:SetShown(not any)
+    room = math.min(TOTAL_ROWS, math.floor((h - TOTAL_TOP - 4) / TOTAL_ROW))
+    DrawTotals()
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -452,7 +476,7 @@ function Raid.Refresh()
     page.run = run
     Raid.Keys()
     local h = HEAD + mode.h + (#waiting > 0 and STRIP + GAP or 0)
-    FillTotals(runs, run, #waiting > 0 and h - 4 or h)
+    FillTotals(runs, run, people, #waiting > 0 and h - 4 or h)
     Glow()
     return h
 end
