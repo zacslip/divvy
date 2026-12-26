@@ -1,10 +1,10 @@
 -- Test data, for trying the addon alone. Only in a copy installed from source: the CurseForge build leaves this
 -- whole file out (.toc and .pkgmeta).
 --
--- One button under the window, on and off: a made-up week as it would really be. Barrow Deeps with 10, Onyxia's
--- Lair with 40, and Hyjal Summit with 20 going on now, in its second session with a changed line-up and some
--- loot not given out yet; and five weeks before it. It has its own data, kept in memory only, so nothing
--- clicked in it touches the real lists.
+-- Test data, a button under the window, on and off: a made-up week as it would really be. Barrow Deeps with 10,
+-- Onyxia's Lair with 40, and Hyjal Summit with 20 going on now, in its second session with a changed line-up; and
+-- five weeks before it. Fake loot, beside it and under the small window: someone in that raid loots an epic.
+-- It has its own data, kept in memory only, so nothing clicked in it touches the real lists.
 local ADDON, ns = ...
 
 local FIRST = { "Bluey", "Shazza", "Dazza", "Kylie", "Bazza", "Tilly", "Wazza", "Nikki", "Jacko", "Mel" }
@@ -24,9 +24,8 @@ end
 local ROLES = { PRIEST = "HEALER", PALADIN = "HEALER", SHAMAN = "HEALER" }
 local function Role(i, class) return class == "WARRIOR" and i < 19 and "TANK" or ROLES[class] or "DAMAGER" end
 
--- A session with people from..to and n pieces of loot over them, some getting two. The last few of them can be
--- left unassigned.
-local function Make(raid, li, at, lt, from, to, n, seed, waiting)
+-- A session with people from..to and n pieces of loot over them, some getting two.
+local function Make(raid, li, at, lt, from, to, n, seed)
     local s = { id = ns.Loot.NewId(), r = raid, li = li, at = at, lt = lt, b = true, p = {}, sg = {}, rl = {}, e = {} }
     for i = from, to do
         local name, class = Person(i)
@@ -36,7 +35,6 @@ local function Make(raid, li, at, lt, from, to, n, seed, waiting)
         local name, class = Person(from + (k * k * 3 + seed * 7) % (to - from + 1))
         local x = { k = ns.Loot.NewId(), a = "a", w = name, c = class, r = name, rc = class, i = ITEMS[(k + seed) % #ITEMS + 1],
             t = at + math.floor((lt - at) * k / (n + 1)), o = (k + seed) % 8 == 0 or nil }
-        if k > n - (waiting or 0) then x.a, x.w, x.c, x.o = "u", nil, nil, nil end
         s.e[k] = x
     end
     return s
@@ -66,7 +64,7 @@ function Dev.TestData(on)
         list[#list + 1] = Make("Barrow Deeps", 300, Ago(0.95), Ago(0.9), 1, 10, 6, 6)
         list[#list + 1] = Make("Onyxia's Lair", 200, Ago(0.85), Ago(0.8), 1, 40, 5, 6)
         list[#list + 1] = Make("Hyjal Summit", 100, Ago(0.7), Ago(0.6), 4, 23, 10, 7)
-        list[#list + 1] = Make("Hyjal Summit", 100, now - math.min(2 * hour, math.floor(open * 0.3)), now, 1, 20, 10, 8, 3)
+        list[#list + 1] = Make("Hyjal Summit", 100, now - math.min(2 * hour, math.floor(open * 0.3)), now, 1, 20, 7, 8)
         ns.testPeople, ns.testDB = people, { sessions = list }
     end
     ns.Group.people = {}
@@ -75,12 +73,36 @@ function Dev.TestData(on)
     ns.Fire("LOOT")
 end
 
+-- Someone in the made-up raid loots an epic, just as if the game had said so: the loot window, the purple, all of it.
+function Dev.FakeLoot()
+    if not ns.testDB then return end
+    local s = ns.testDB.sessions[#ns.testDB.sessions]
+    local here = {}
+    for _, p in ipairs(ns.testPeople) do if p.online then here[#here + 1] = p end end
+    local p = here[math.random(#here)]
+    s.lt = GetServerTime()                            -- it's still going, however long ago it was made
+    ns.Loot.Got(s, p.name, p.class, ITEMS[math.random(#ITEMS)])
+end
+
+-- The buttons under a window: Test data (the main window's only), and Fake loot while it's on.
+local fakes = {}
+local function Under(frame, label, x, fn)
+    local b = ns.UI.Button(frame, label, 110, 0, 0, fn)
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", x, -2)
+    return b
+end
+local function Update() for _, b in ipairs(fakes) do b:SetShown(ns.testDB ~= nil) end end
+function Dev.BuildFake(frame, x)
+    fakes[#fakes + 1] = Under(frame, "Fake loot", x, Dev.FakeLoot)
+    Update()
+end
 function Dev.Build(frame)
     local b
-    b = ns.UI.Button(frame, "Test data", 110, 0, 0, function()
+    b = Under(frame, "Test data", 0, function()
         Dev.TestData(ns.testDB == nil)
         ns.UI.Mark(b, ns.testDB ~= nil)
+        Update()
     end)
-    b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -2)
+    Dev.BuildFake(frame, 114)
 end

@@ -304,7 +304,9 @@ local sent = #SENT
 Click("Test data")
 do
     local t = Loot.Table(Loot.Runs())
-    check(#t.raids == 3 and #Loot.Unassigned(Loot.Now(Loot.Runs())) == 3 and #Loot.Weeks() >= 6, "test data: all three raids, loot to give out, and past weeks")
+    check(#t.raids == 3 and #Loot.Unassigned(Loot.Now(Loot.Runs())) == 0 and #Loot.Weeks() >= 6, "test data: all three raids and past weeks, nothing to give out")
+    Click("Fake loot")
+    check(#Loot.Unassigned(Loot.Now(Loot.Runs())) == 1, "until Fake loot")
     for raid, size in pairs({ ["Barrow Deeps"] = 10, ["Onyxia's Lair"] = 40, ["Hyjal Summit"] = 20 }) do
         Pick(raid)
         check(#findAll(function(o) return o.plus and o.person and o:IsVisible() end) == size, raid .. " has " .. size .. " players")
@@ -322,6 +324,7 @@ Click(L.TAB_HISTORY)
 check(Has("scroll for more"), "a long list says how much there is")
 Click("Test data")
 check(ns.testDB == nil and #real == n and Count("Bluey Heeler") == before, "it stays out of the real counts")
+check(not Button("Fake loot"), "and Fake loot goes with it")
 
 SlashCmdList.DIVVY("minimap")
 check(not DivvyMinimapButton:IsShown(), "/divvy minimap hides the button")

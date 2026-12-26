@@ -9,8 +9,9 @@ python tools/install.py    # tests, then copies the addon into the game (see the
 ```
 
 A copy installed from source has a **Test data** button under the window, on and off. It fills in a made-up
-week: Barrow Deeps with 10 players, Hyjal Summit with 20 (going on now, with loot to give out), Onyxia's Lair
-with 40, and past weeks. It's kept apart from the real lists. The CurseForge build leaves it out (`Dev.lua`).
+week: Barrow Deeps with 10 players, Hyjal Summit with 20 (going on now), Onyxia's Lair
+with 40, and past weeks. While it's on, **Fake loot** makes someone in that raid loot an epic. It's kept
+apart from the real lists. The CurseForge build leaves it out (`Dev.lua`).
 
 ## Files
 
