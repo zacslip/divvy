@@ -9,6 +9,7 @@ Open it with **/gswag** or the minimap button.
 - Click **+1** next to a name when they get a piece of loot. Hold **Shift** and it's a **-1** (or pick Alt or Ctrl in Settings).
 - The list at the top picks another of your raids this week.
 - **+1 other** beside a name is loot from your other raids this week.
+- **Loot totals** lists everyone who has had loot this week, most first.
 - **Benched** shows who was in this raid earlier this week but isn't here now.
 
 **Unassigned loot**
@@ -19,7 +20,7 @@ Open it with **/gswag** or the minimap button.
 - Click an item to give it to someone else, mark it offspec (shown but not counted) or remove it.
 
 **History**
-- Every week, with everyone from your raids and a column per raid. Click a name for everything that player has had.
+- Every week, with everyone from your raids and a column per raid, plus all-time totals for each raid and overall. Click a name for everything that player has had.
 - A new week starts by itself at the game's weekly reset.
 
 It shows your own raids only, and everything is saved on your own PC. Nothing is sent to anyone or posted in chat.

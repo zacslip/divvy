@@ -155,8 +155,9 @@ local function Head(text) return find(function(o) return o._kind == "Button" and
 assert(Head(L.COL_PLAYER)):Click()
 check(find(function(o) return o.row and o.cells and o:IsVisible() end).row.name == "Bluey Heeler", "a heading sorts by it")
 Head(L.COL_TOTAL):Click()
+check(Seen(L.ALL_TIME) and Plain(find(function(o) return o.row and o.all and o:IsVisible() end).all[5]._text) == "2", "with everyone's all-time total on the right")
 find(function(o) return o.row and o.cells and o:IsVisible() end).name:Click()
-check(Seen("Raider Sb") and Seen(string.format(L.PLAYER_SUM, 2, 2) .. " " .. string.format(L.PLAYER_LAST, UI.Date(GetServerTime()))),
+check(Seen("Raider Sb") and Seen(string.format(L.PLAYER_SUM, 2, 2, 2) .. " " .. string.format(L.PLAYER_LAST, UI.Date(GetServerTime()))),
     "a click on a player: everything they've had")
 Click(L.BACK)
 check(Seen(L.COL_TOTAL), "and back to the week")
@@ -237,3 +238,50 @@ check(#ERRORS == 0, "no errors (" .. (ERRORS[1] or "none") .. ")")
 -- An error in our code shows once, and is saved with a count.
 for _ = 1, 5 do ns.Safe(function() error("boom") end) end
 check(#ERRORS == 1 and ns.db.errors[1].count == 5, "a repeating error shows once and is counted")
+
+-- The loot totals and the all-time columns.
+do
+    local wk = 7 * 86400
+    local t = GetServerTime()
+    wipe(ns.db.sessions)
+    FAKE.inside = nil
+    local function Add(raid, at, loot)
+        local s = { id = raid .. at, r = raid, at = at, lt = at + 60, b = true, p = {}, sg = {}, e = {} }
+        for name, n in pairs(loot) do
+            s.p[name] = "MAGE"
+            for i = 1, math.abs(n) do s.e[#s.e + 1] = { k = name .. i, a = "a", w = name, c = "MAGE", t = at, o = n < 0 or nil } end
+        end
+        table.insert(ns.db.sessions, s)
+    end
+    Add("Hyjal Summit", t - 3 * wk, { ["Aa Aa"] = 4, ["Gone Gone"] = 9 })
+    Add("Onyxia's Lair", t - 2 * wk, { ["Aa Aa"] = 1, ["Bb Bb"] = 5 })
+    Add("Barrow Deeps", t - 100, { ["Aa Aa"] = 2, ["Dd Dd"] = 0 })
+    Add("Hyjal Summit", t - 50, { ["Aa Aa"] = 1, ["Bb Bb"] = 2, ["Cc Cc"] = -1 })
+    Tick(5 * 3600, 600)
+    if Loot.Week(t - 100) == Loot.Week() then
+        if not GSwagFrame:IsShown() then SlashCmdList.GSWAG("") end
+        SetRaid({})
+        FAKE.raid = false
+        FireEvent("GROUP_ROSTER_UPDATE")
+        Tick(1)
+        Click(L.TAB_RAID)
+        local list = findAll(function(o) return o.who and o.rank and o:IsVisible() end)
+        check(#list == 2 and list[1].who == "Aa Aa" and Plain(list[1].here._text) == "1" and Plain(list[1].week._text) == "3" and list[2].who == "Bb Bb",
+            "loot totals: who's had loot this week, most first, for the raid showing and the week")
+        list[2]:Click()
+        check(Seen("Bb Bb") and Has("2 this week, 2 in the last 4 weeks") == nil and Has("7 all time"), "a click there shows everything they've had")
+        Click(L.TAB_HISTORY)
+        local function All(name)
+            local r = find(function(o) return o.row and o.all and o.row.name == name and o:IsVisible() end)
+            local out = {}
+            for i, x in ipairs(r.all) do out[i] = Plain(x._text) end
+            return table.concat(out, " ")
+        end
+        check(All("Aa Aa") == "2 5 1  8" and All("Bb Bb") == "0 2 5  7" and All("Cc Cc") == "0 0 0  0", "all time: a total for each raid, then all of it")
+        find(function(o) return o.key == "all" and o:IsVisible() end):Click()
+        check(find(function(o) return o.row and o.all and o:IsVisible() end).row.name == "Aa Aa", "they sort too")
+    else
+        check(false, "the test's clock is too near the reset")
+    end
+    check(#ERRORS == 1, "no new errors (" .. (ERRORS[2] or "none") .. ")")
+end

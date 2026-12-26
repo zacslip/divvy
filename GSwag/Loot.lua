@@ -19,7 +19,6 @@ ns.Loot = Loot
 
 local DAY, WEEK = 86400, 7 * 86400
 Loot.GAP = 4 * 3600              -- a session goes on while the last news of it is this recent
-Loot.KEEP = 104                  -- weeks kept
 
 -- An ID of its own: the time and a random number.
 function Loot.NewId() return GetServerTime() .. "-" .. math.random(1, 99999999) end
@@ -242,6 +241,23 @@ function Loot.Table(runs)
         end
     end
     return { raids = raids, rows = rows, n = n }
+end
+
+-- Everyone's loot from every week: the raids there are, by name, and by[name] = { total, has = { [raid] = n } }.
+function Loot.AllTime()
+    local raids, seen, by = {}, {}, {}
+    for _, s in ipairs(Loot.Sessions()) do
+        for _, x in ipairs(s.e) do
+            if x.a == "a" and not x.o then
+                if not seen[s.r] then seen[s.r] = true; raids[#raids + 1] = s.r end
+                local r = by[x.w] or { total = 0, has = {} }
+                by[x.w] = r
+                r.total, r.has[s.r] = r.total + 1, (r.has[s.r] or 0) + 1
+            end
+        end
+    end
+    table.sort(raids)
+    return raids, by
 end
 
 -- The weeks with any raiding in them, latest first. This week is always there.

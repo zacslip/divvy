@@ -16,12 +16,10 @@ end
 
 local function Start(raid, li)
     local list, now = Loot.Sessions(), GetServerTime()
-    -- Forget looks inside that came to nothing, and weeks past the limit.
+    -- Forget looks inside that came to nothing. Raids are kept for good: History has all-time totals.
     for i = #list, 1, -1 do
         local s = list[i]
-        if (now - s.lt > Loot.GAP and not s.b and #s.e == 0) or now - s.at > Loot.KEEP * 7 * 86400 then
-            table.remove(list, i)
-        end
+        if now - s.lt > Loot.GAP and not s.b and #s.e == 0 then table.remove(list, i) end
     end
     local s = { id = Loot.NewId(), r = raid, at = now, lt = now, me = ns.Names.Me(), li = li,
         p = {}, sg = {}, e = {} }

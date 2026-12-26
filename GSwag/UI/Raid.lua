@@ -1,5 +1,5 @@
 -- The Raid tab: one of this week's raids by group, what everyone has had from it, +1 (or -1 with the key held),
--- and the loot nobody has been given yet. It opens on the raid I'm in; the list at the top picks another.
+-- the loot nobody has been given yet, and the week's loot totals down the right. It opens on the raid I'm in; the list at the top picks another.
 local ADDON, ns = ...
 local L = ns.L
 local UI, Loot, Group = ns.UI, ns.Loot, ns.Group
@@ -8,6 +8,8 @@ local Raid = {}
 ns.RaidUI = Raid
 
 local GROUP_W, GAP = 384, 6
+local LEFT_W = 2 * GROUP_W + GAP                 -- two groups side by side; the loot totals fill the rest
+local TOTALS_W = UI.INNER_W - LEFT_W - GAP
 local HEAD, STRIP = 28, 74
 -- Four groups (up to 20 players) or eight: row height, box height, icon size.
 local SMALL = { groups = 4, row = 27, box = 170, icon = 18, y = -1 }
@@ -158,6 +160,79 @@ local function Fill(r, p, runs, run, mode)
 end
 
 ---------------------------------------------------------------------------------------------------
+-- The loot totals: everyone who's had loot this week, most first, with how much of it is from the raid showing.
+
+local TOTAL_ROW, TOTAL_ROWS, TOTAL_TOP = 16, 38, 50
+local totalFirst = 1
+
+local function Totals()
+    local t = UI.Box(page, LEFT_W + GAP, 0, TOTALS_W, 100)
+    UI.BoxTitle(t, L.TOTALS, TOTALS_W)
+    UI.Text(t, "#", "GameFontDisableSmall", 8, -32, 20, "RIGHT")
+    UI.Text(t, L.COL_PLAYER, "GameFontDisableSmall", 36, -32)
+    UI.Text(t, L.COL_RAID, "GameFontDisableSmall", TOTALS_W - 92, -32, 40, "CENTER")
+    UI.Text(t, L.COL_WEEK, "GameFontDisableSmall", TOTALS_W - 50, -32, 40, "CENTER")
+    t.empty = UI.Text(t, L.TOTALS_EMPTY, "GameFontDisable", 16, -90, TOTALS_W - 32, "CENTER")
+    t.empty:SetWordWrap(true)
+    t.shown = UI.Text(t, "", "GameFontDisableSmall", 10, 0, TOTALS_W - 20, "CENTER")
+    t.rows = {}
+    for i = 1, TOTAL_ROWS do
+        local r = CreateFrame("Button", nil, t)
+        r:SetPoint("TOPLEFT", 4, -TOTAL_TOP - (i - 1) * TOTAL_ROW)
+        r:SetSize(TOTALS_W - 8, TOTAL_ROW)
+        if i % 2 == 1 then UI.Fill(r, 0, 0, TOTALS_W - 8, TOTAL_ROW, 1, 1, 1, 0.04) end
+        local hl = r:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints()
+        hl:SetColorTexture(1, 0.82, 0, 0.12)
+        r.rank = UI.Text(r, "", "GameFontDisableSmall", 4, -3, 20, "RIGHT")
+        r.name = UI.Text(r, "", "GameFontHighlightSmall", 32, -3, TOTALS_W - 128)
+        r.here = UI.Text(r, "", "GameFontHighlightSmall", TOTALS_W - 96, -3, 40, "CENTER")
+        r.week = UI.Text(r, "", "GameFontNormalSmall", TOTALS_W - 54, -3, 40, "CENTER")
+        r:SetScript("OnClick", function() ns.Safe(ns.HistoryUI.ShowPlayer, r.who) end)
+        UI.Tip(r, function() return r.who, L.PLAYER_TIP end)
+        t.rows[i] = r
+    end
+    t:EnableMouseWheel(true)
+    t:SetScript("OnMouseWheel", function(_, d) totalFirst = totalFirst + (d > 0 and -3 or 3); ns.Safe(UI.Refresh) end)
+    return t
+end
+
+local function FillTotals(runs, run, h)
+    local t, list = page.totals, {}
+    for _, r in ipairs(Loot.Table(runs).rows) do
+        if r.total > 0 then
+            r.here = select(2, Loot.Of(run, r.name))
+            list[#list + 1] = r
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.total ~= b.total then return a.total > b.total end
+        if a.here ~= b.here then return a.here > b.here end
+        return a.name < b.name
+    end)
+    t:SetHeight(h)
+    t.empty:SetShown(#list == 0)
+    local fits = math.min(TOTAL_ROWS, math.floor((h - TOTAL_TOP - 4) / TOTAL_ROW))
+    local more = #list > fits
+    if more then fits = fits - 1 end                 -- the last line says how many there are
+    totalFirst = math.max(1, math.min(totalFirst, #list - fits + 1))
+    for i, r in ipairs(t.rows) do
+        local p = i <= fits and list[totalFirst + i - 1] or nil
+        r:SetShown(p ~= nil)
+        if p then
+            r.who = p.name
+            r.rank:SetText(totalFirst + i - 1)
+            r.name:SetText(UI.Name(p.name, p.class))
+            r.here:SetText(UI.Count(p.here))
+            r.week:SetText(p.total)
+        end
+    end
+    t.shown:SetText(more and string.format(L.DROPS_MORE, totalFirst, totalFirst + fits - 1, #list) or "")
+    t.shown:ClearAllPoints()
+    t.shown:SetPoint("TOPLEFT", 10, -TOTAL_TOP - fits * TOTAL_ROW - 3)
+end
+
+---------------------------------------------------------------------------------------------------
 -- Building it
 
 function Raid.Build(parent)
@@ -185,13 +260,13 @@ function Raid.Build(parent)
     UI.Tip(d, function() return L.RAIDS_TIP, L.RAIDS_TIP_2 end)
     page.drop = d
     page.sub = UI.Text(page, "", "GameFontHighlightSmall", 246, -8, 270)
-    page.bench = UI.Button(page, "", 104, UI.INNER_W - 244, -1, function()
+    page.bench = UI.Button(page, "", 104, LEFT_W - 244, -1, function()
         view, benchFirst = view ~= "bench" and "bench" or nil, 1
         UI.CloseMenus()
         UI.Refresh()
     end)
     UI.Tip(page.bench, function() return L.BENCHED_TIP, L.BENCHED_TIP_2 end)
-    page.none = UI.Button(page, "", 134, UI.INNER_W - 136, -1, function()
+    page.none = UI.Button(page, "", 134, LEFT_W - 136, -1, function()
         view = view ~= "none" and "none" or nil
         UI.Refresh()
     end)
@@ -205,30 +280,31 @@ function Raid.Build(parent)
         for i = 1, 5 do box.rows[i] = BuildRow(box, GROUP_W, g % 2 == 0) end
         page.groups[g] = box
     end
-    page.empty = UI.Text(page, "", "GameFontDisable", 60, -140, UI.INNER_W - 120, "CENTER")
+    page.empty = UI.Text(page, "", "GameFontDisable", 60, -140, LEFT_W - 120, "CENTER")
     page.empty:SetWordWrap(true)
 
-    local b = UI.Box(page, 0, -HEAD, UI.INNER_W, 100)
+    local b = UI.Box(page, 0, -HEAD, LEFT_W, 100)
     b.hint = UI.Text(b, "", "GameFontDisableSmall", 10, -9, 500)
-    b.shown = UI.Text(b, "", "GameFontDisableSmall", UI.INNER_W - 220, -9, 208, "RIGHT")
+    b.shown = UI.Text(b, "", "GameFontDisableSmall", LEFT_W - 220, -9, 208, "RIGHT")
     b.rows = {}
     for i = 1, 20 do
-        local r = BuildRow(b, UI.INNER_W - 8, true)
+        local r = BuildRow(b, LEFT_W - 8, true)
         r:SetPoint("TOPLEFT", 4, -30 - (i - 1) * BENCH_ROW)
-        if i % 2 == 1 then UI.Fill(r, 0, 4, UI.INNER_W - 8, BENCH_ROW, 1, 1, 1, 0.04) end
+        if i % 2 == 1 then UI.Fill(r, 0, 4, LEFT_W - 8, BENCH_ROW, 1, 1, 1, 0.04) end
         b.rows[i] = r
     end
     b:EnableMouseWheel(true)
     b:SetScript("OnMouseWheel", function(_, d2) benchFirst = benchFirst + (d2 > 0 and -3 or 3); ns.Safe(UI.Refresh) end)
     page.benched = b
 
-    local s = UI.Box(page, 0, 0, UI.INNER_W, STRIP - 4)
+    local s = UI.Box(page, 0, 0, LEFT_W, STRIP - 4)
     s.title = UI.Text(s, "", "GameFontNormal", 10, -7)
     s.hint = UI.Text(s, L.UNASSIGNED_HINT, "GameFontDisableSmall", 160, -9)
-    UI.Button(s, L.SHOW_ALL, 76, UI.INNER_W - 86, -4, function() ns.DropsUI.Open(Run()) end, 18)
+    UI.Button(s, L.SHOW_ALL, 76, LEFT_W - 86, -4, function() ns.DropsUI.Open(Run()) end, 18)
     s.cards = {}
     for i = 1, 2 do s.cards[i] = ns.DropsUI.Card(s, 8 + (i - 1) * (GROUP_W + GAP), -28, GROUP_W - 10) end
     page.strip = s
+    page.totals = Totals()
     return page
 end
 
@@ -314,7 +390,9 @@ function Raid.Refresh()
     end
     page.run = run
     Raid.Keys()
-    return HEAD + mode.h + (#waiting > 0 and STRIP + GAP or 0)
+    local h = HEAD + mode.h + (#waiting > 0 and STRIP + GAP or 0)
+    FillTotals(runs, run, #waiting > 0 and h - 4 or h)
+    return h
 end
 
 -- The key that turns +1 into -1 went down or up.

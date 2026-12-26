@@ -172,9 +172,11 @@ check(Loot.Week() == wk, "a hidden reset time: the last one read is used")
 -- Saved data survives a reload; old weeks are dropped in the end.
 local ns2 = LoadAddon("GSwag", "GSwag")
 check(#ns2.Loot.Weeks() == #Loot.Weeks() and #ns2.Loot.Weeks() >= 2, "still there after a reload")
+local keptAt = GSwagDB.sessions[1].at
 GSwagDB.sessions[1].at, GSwagDB.sessions[1].lt = 1000, 2000
 Enter("Barrow Deeps", 600)
-check(GSwagDB.sessions[1].at ~= 1000, "sessions older than two years go")
+check(GSwagDB.sessions[1].at == 1000, "old raids are kept for good")
+GSwagDB.sessions[1].at, GSwagDB.sessions[1].lt = keptAt, keptAt
 
 -- Unassigned loot, offspec, and taking off.
 SetRaid({ { name = "Ned Jones", group = 1, class = "SHAMAN" }, { name = "Bluey Heeler", group = 2, class = "WARRIOR" },

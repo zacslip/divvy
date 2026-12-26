@@ -1,5 +1,5 @@
 -- The History tab: a week at a time, everyone from the raids I was in, with a column per raid, most loot
--- first. It opens on this week; past weeks are down the left. A click on a player lists everything they've had.
+-- first, then what each of them has had all time. It opens on this week; past weeks are down the left. A click on a player lists everything they've had.
 local ADDON, ns = ...
 local L = ns.L
 local UI, Loot = ns.UI, ns.Loot
@@ -7,8 +7,9 @@ local UI, Loot = ns.UI, ns.Loot
 local History = {}
 ns.HistoryUI = History
 
-History.HEIGHT = 452
+History.HEIGHT = 460
 local SIDE, GAP, ROW, ROWS, WEEKS, MAX_COLS = 160, 6, 23, 17, 10, 5
+local ALL_COLS, ALL_W = 4, 54       -- the all-time columns: raids at most, and how wide
 local TABLE_W = UI.INNER_W - SIDE - GAP
 
 local page
@@ -56,15 +57,19 @@ local function BuildTable(parent)
     local b = UI.Box(parent, SIDE + GAP, 0, TABLE_W, History.HEIGHT)
     b.title = UI.Text(b, "", "GameFontNormalLarge", 10, -9)
     b.sum = UI.Text(b, "", "GameFontHighlightSmall", 160, -13)
-    b.shown = UI.Text(b, "", "GameFontDisableSmall", TABLE_W - 210, -13, 200, "RIGHT")
+    b.shown = UI.Text(b, "", "GameFontDisableSmall", 0, -13, 200, "RIGHT")
+    b.all = UI.Fill(b, 0, -4, 10, History.HEIGHT - 8, 0.35, 0.05, 0.04, 0.35)
+    b.allTitle = UI.Text(b, L.ALL_TIME, "GameFontNormal", 0, -11)
     b.empty = UI.Text(b, "", "GameFontDisable", 40, -160, TABLE_W - 80, "CENTER")
     b.empty:SetWordWrap(true)
     -- Headings: the name, a raid each, the session, the total. A click sorts by it.
     b.heads = {}
-    for i = 1, MAX_COLS + 3 do
+    for i = 1, MAX_COLS + 3 + ALL_COLS + 1 do
         local h = CreateFrame("Button", nil, b)
-        h:SetSize(80, 18)
-        h.text = UI.Text(h, "", "GameFontDisableSmall", 0, -3, 80)
+        h.text = UI.Text(h, "", "GameFontDisableSmall", 0, 0, 80)
+        h.text:ClearAllPoints()
+        h.text:SetPoint("BOTTOMLEFT", 0, 3)
+        h.text:SetWordWrap(true)
         h:SetScript("OnClick", function() sort, firstRow = h.key, 1; ns.Safe(UI.Refresh) end)
         UI.Tip(h, function() return h.tip or L.SORT_TIP, h.tip and L.SORT_TIP end)
         b.heads[i] = h
@@ -72,7 +77,7 @@ local function BuildTable(parent)
     b.rows = {}
     for i = 1, ROWS do
         local r = CreateFrame("Frame", nil, b)
-        r:SetPoint("TOPLEFT", 4, -54 - (i - 1) * ROW)
+        r:SetPoint("TOPLEFT", 4, -62 - (i - 1) * ROW)
         r:SetSize(TABLE_W - 8, ROW)
         if i % 2 == 1 then UI.Fill(r, 0, 0, TABLE_W - 8, ROW, 1, 1, 1, 0.04) end
         r.icon = UI.ClassIcon(r, 5, -3, 17)
@@ -90,8 +95,12 @@ local function BuildTable(parent)
             r.cells[c] = UI.PieceRow(r, 0, -3, 6)
             r.texts[c] = UI.Text(r, "", "GameFontDisableSmall", 0, -6)
         end
-        r.session = UI.Text(r, "", "GameFontHighlight", TABLE_W - 156, -5, 60, "CENTER")
-        r.total = UI.Text(r, "", "GameFontNormal", TABLE_W - 88, -5, 76, "CENTER")
+        r.session = UI.Text(r, "", "GameFontHighlight", 0, -5, ALL_W, "CENTER")
+        r.total = UI.Text(r, "", "GameFontNormal", 0, -5, ALL_W, "CENTER")
+        r.all = {}
+        for c = 1, ALL_COLS + 1 do
+            r.all[c] = UI.Text(r, "", c > ALL_COLS and "GameFontNormal" or "GameFontHighlight", 0, -5, ALL_W, "CENTER")
+        end
         b.rows[i] = r
     end
     b:EnableMouseWheel(true)
@@ -171,45 +180,79 @@ local function FillTable(wk)
         .. (#t.rows == 1 and L.PLAYER_1 or string.format(L.PLAYERS, #t.rows)) .. ", " .. Raids(#t.raids) .. "|r")
     b.empty:SetText(#t.rows == 0 and L.WEEK_EMPTY or "")
 
-    -- A column for each raid; past MAX_COLS of them the rest share the last one.
-    local cols, rest = {}, #t.raids > MAX_COLS
-    for i, raid in ipairs(t.raids) do
-        if rest and i >= MAX_COLS then
-            cols[MAX_COLS] = cols[MAX_COLS] or { name = L.COL_REST, raids = {} }
-            table.insert(cols[MAX_COLS].raids, raid)
-        else
-            cols[i] = { name = raid, raids = { raid } }
+    -- A column for each raid; past max of them the rest share the last one.
+    local function Columns(raids, max)
+        local cols, rest = {}, #raids > max
+        for i, raid in ipairs(raids) do
+            if rest and i >= max then
+                cols[max] = cols[max] or { name = L.COL_REST, raids = {} }
+                table.insert(cols[max].raids, raid)
+            else
+                cols[i] = { name = raid, raids = { raid } }
+            end
         end
+        return cols
     end
-    local left, right = 156, this and TABLE_W - 160 or TABLE_W - 92
+    local cols = Columns(t.raids, MAX_COLS)
+    local allRaids, all = Loot.AllTime()
+    local allCols = Columns(allRaids, ALL_COLS)
+    local any = #t.rows > 0
+    -- From the right: the all-time total and raids, the week's total, the session, then the week's raids.
+    local allLeft = TABLE_W - 10 - (#allCols + 1) * ALL_W
+    local totalAt = allLeft - 8 - ALL_W
+    local sessionAt = totalAt - ALL_W
+    local left, right = 156, this and sessionAt or totalAt
     local w = #cols > 0 and (right - left) / #cols or 0
+    b.all:SetShown(any)
+    b.all:ClearAllPoints()
+    b.all:SetPoint("TOPLEFT", allLeft - 4, -4)
+    b.all:SetWidth(TABLE_W - allLeft)
+    b.allTitle:SetShown(any)
+    b.allTitle:ClearAllPoints()
+    b.allTitle:SetPoint("TOPLEFT", allLeft + 6, -11)
+    b.shown:ClearAllPoints()
+    b.shown:SetPoint("TOPLEFT", allLeft - 216, -13)
+
     local function Head(i, key, text, x, width, justify, tip)
         local h = b.heads[i]
         h:SetShown(text ~= nil)
         if not text then return end
         h.key, h.tip = key, tip
         h:ClearAllPoints()
-        h:SetPoint("TOPLEFT", x, -34)
-        h:SetSize(width, 18)
+        h:SetPoint("TOPLEFT", x, -32)
+        h:SetSize(width, 29)
         h.text:SetWidth(width)
         h.text:SetJustifyH(justify or "LEFT")
         h.text:SetText((sort == key and ns.GOLD or ns.GREY) .. text .. "|r")
     end
-    local known = sort == "total" or sort == "name" or (sort == "session" and this)
+    local known = sort == "total" or sort == "name" or sort == "all" or (sort == "session" and this)
     for _, c in ipairs(cols) do known = known or sort == c.name end
+    for _, c in ipairs(allCols) do known = known or sort == "all " .. c.name end
     if not known then sort = "total" end
-    local any = #t.rows > 0
     Head(1, "name", any and L.COL_PLAYER or nil, 33, 110)
-    Head(2, "session", any and this and L.COL_SESSION or nil, TABLE_W - 152, 60, "CENTER", L.SESSION_TIP)
-    Head(3, "total", any and L.COL_TOTAL or nil, TABLE_W - 88, 80, "CENTER")
+    Head(2, "session", any and this and L.COL_SESSION or nil, sessionAt + 4, ALL_W, "CENTER", L.SESSION_TIP)
+    Head(3, "total", any and L.COL_TOTAL or nil, totalAt + 4, ALL_W, "CENTER")
     for i = 1, MAX_COLS do
-        local c = cols[i]
-        Head(3 + i, c and c.name, c and c.name, left + 4 + (i - 1) * w, w - 6)
+        local c = any and cols[i]
+        Head(3 + i, c and c.name, c and c.name or nil, left + 4 + (i - 1) * w, w - 6)
     end
+    for i = 1, ALL_COLS do
+        local c = any and allCols[i]
+        Head(3 + MAX_COLS + i, c and "all " .. c.name, c and c.name or nil, allLeft + (i - 1) * ALL_W, ALL_W, "CENTER",
+            c and string.format(L.ALL_TIP, c.name))
+    end
+    Head(4 + MAX_COLS + ALL_COLS, "all", any and L.COL_ALL or nil, allLeft + #allCols * ALL_W, ALL_W, "CENTER", L.ALL_TOTAL_TIP)
 
+    local function AllTime(name, c)
+        local p, n = all[name], 0
+        for _, raid in ipairs(p and c.raids or {}) do n = n + (p.has[raid] or 0) end
+        return n
+    end
     local function Key(r)
         if sort == "total" or sort == "name" then return r.total end
         if sort == "session" then return r.session end
+        if sort == "all" then return all[r.name] and all[r.name].total or 0 end
+        for _, c in ipairs(allCols) do if sort == "all " .. c.name then return AllTime(r.name, c) end end
         local n = -1
         for _, c in ipairs(cols) do
             if c.name == sort then
@@ -248,6 +291,18 @@ local function FillTable(wk)
             end
             r.session:SetText(this and UI.Count(row.session) or "")
             r.total:SetText(UI.Count(row.total))
+            local function At(text, x)
+                text:ClearAllPoints()
+                text:SetPoint("TOPLEFT", x, -5)
+            end
+            At(r.session, sessionAt)
+            At(r.total, totalAt)
+            for c = 1, ALL_COLS do
+                At(r.all[c], allLeft - 4 + (c - 1) * ALL_W)
+                r.all[c]:SetText(allCols[c] and UI.Count(AllTime(row.name, allCols[c])) or "")
+            end
+            At(r.all[ALL_COLS + 1], allLeft - 4 + #allCols * ALL_W)
+            r.all[ALL_COLS + 1]:SetText(UI.Count(all[row.name] and all[row.name].total or 0))
         end
     end
 end
@@ -259,9 +314,10 @@ end
 local function FillPlayer()
     local b = page.player
     local weeks, class = Loot.Player(player)
-    local lines, this, month, last = {}, 0, 0, nil
+    local lines, this, month, ever, last = {}, 0, 0, 0, nil
     for _, w in ipairs(weeks) do
         local ago = Loot.Week() - w.wk
+        ever = ever + w.n
         if ago == 0 then this = w.n end
         if ago < 4 then month = month + w.n end
         lines[#lines + 1] = { week = w }
@@ -273,7 +329,7 @@ local function FillPlayer()
     end
     UI.SetClassIcon(b.icon, class ~= "" and class or nil)
     b.name:SetText(UI.Name(player, class))
-    b.sum:SetText(#weeks == 0 and L.PLAYER_NONE or string.format(L.PLAYER_SUM, this, month)
+    b.sum:SetText(#weeks == 0 and L.PLAYER_NONE or string.format(L.PLAYER_SUM, this, month, ever)
         .. (last and " " .. string.format(L.PLAYER_LAST, UI.Date(last)) or ""))
     b.shown:SetText(Shown(lines, LINES))
     for i, r in ipairs(b.rows) do
