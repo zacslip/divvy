@@ -115,9 +115,9 @@ ns.OnEvent("ITEM_DATA_LOAD_RESULT", Refresh)
 
 -- A piece as it is now, after a change (the runs are made afresh each time).
 local function Again(it, runs)
-    for _, run in ipairs(runs or Loot.Runs(it.g.run.wk)) do
+    for _, run in ipairs(runs or Loot.Runs(it.run.wk)) do
         for _, now in ipairs(run.items) do
-            for _, ref in ipairs(now.refs) do if ref.x == it.refs[1].x then return now, run end end
+            if now.x == it.x then return now, run end
         end
     end
 end
@@ -187,14 +187,14 @@ end
 function UI.PickPlayer(it, parent, anchor, left)
     if not UI.picker then PickBuild() end
     local p = UI.picker
-    if p:IsVisible() and p.x == it.refs[1].x then UI.CloseMenus() return end
+    if p:IsVisible() and p.x == it.x then UI.CloseMenus() return end
     UI.CloseMenus()
-    p.x = it.refs[1].x
+    p.x = it.x
     p.fn = function(name, class)
         local now = Again(it)
         if now then Loot.Give(now, name, class) end
     end
-    local run = it.g.run
+    local run = it.run
     local people = run.live and ns.Group.raid and #ns.Group.people > 0 and ns.Group.people or Loot.People(run)
     local list = Loot.Benched(run, people)
     for _, q in ipairs(people) do list[#list + 1] = q end
@@ -225,13 +225,13 @@ function UI.Fix(it, anchor)
     local function Now() return (Again(it)) end
     if not Now() then return end
     Open(parent, anchor, false, {
-        key = it.refs[1].x, title = L.FIX,
+        key = it.x, title = L.FIX,
         rows = function()
             local now = Now()
             return now and now.x.a == "a" and { now } or nil
         end,
         sub = function(now)
-            return UI.Name(now.x.w, now.x.c) .. ns.GREY .. ", " .. now.g.run.raid .. ", " .. UI.Date(now.x.t) .. "|r"
+            return UI.Name(now.x.w, now.x.c) .. ns.GREY .. ", " .. now.run.raid .. ", " .. UI.Date(now.x.t) .. "|r"
         end,
         foot = {
             { label = L.SOMEONE_GOT, fn = function(b) UI.PickPlayer(Now(), parent, b, false) end },

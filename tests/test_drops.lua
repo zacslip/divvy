@@ -108,13 +108,7 @@ check(ns.db.settings.minusKey == "ALT", "the -1 key can be changed")
 Press(main, L.SET_CENTER)
 check(ns.db.dropWindow.left == nil, "the windows can be moved back")
 
--- Another officer in the raid deals with one first.
-local w = Waiting()[1]
-local now = GetServerTime()
-ns.Share.Receive("GSwag1", "S\t7-7\tHyjal Summit\t" .. (now - 60) .. "\t" .. now .. "\t0\t1\tBea Officer", "OFFICER", "Bea Officer")
-ns.Share.Receive("GSwag1", "P\t7-7\tNed Jones:6:1;Bluey Heeler:1:1;Bingo Heeler:7:1;Chilli Heeler:5:1", "OFFICER", "Bea Officer")
-ns.Share.Receive("GSwag1", "E\t7-7\t7-8:a:" .. w.x.t .. ":" .. now + 5 .. ":" .. w.x.i .. ":" .. w.x.r .. ":1:Bingo Heeler:7:0:Bea Officer", "OFFICER", "Bea Officer")
-check(#Waiting() == 4 and Has("Bingo Heeler") == 1 and #Loot.Runs() == 1, "it's done here too, item and all")
+Loot.Skip(Waiting()[1])
 
 -- More than fit, a reload, and hours later.
 for i = 1, 4 do Tick(20); Says("Bluey Heeler", Link(279000 + i, "Thing " .. i)) end

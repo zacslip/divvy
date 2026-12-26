@@ -127,7 +127,7 @@ check(#Loot.Table(Week()).raids == 2, "but one column in the week's list")
 
 -- Before the first boss there's no lockout ID: the people decide.
 local function Session(li, at, ...)
-    local s = { id = Loot.NewId(), mine = true, r = "Barrow Deeps", li = li, at = at, lt = at + 60, b = true, p = {}, e = {} }
+    local s = { id = Loot.NewId(), r = "Barrow Deeps", li = li, at = at, lt = at + 60, b = true, p = {}, e = {} }
     for _, n in ipairs({ ... }) do s.p[n] = "MAGE" end
     return s
 end
@@ -138,7 +138,7 @@ list[1] = Session(11, now - 9000, "A A", "B B", "C C", "D D")
 list[2] = Session(12, now - 8000, "E E", "F F", "G G", "H H")
 list[3] = Session(nil, now - 100, "E E", "F F", "G G", "Z Z")
 local w = Week()
-check(#w == 2 and w[1].li == 12 and w[1].s[1].p["Z Z"] and w[1].s[1].p["H H"], "a changed line-up joins the group it shares most people with")
+check(#w == 2 and w[1].li == 12 and w[1].s[2].p["Z Z"] and w[1].s[1].p["H H"], "a changed line-up joins the group it shares most people with")
 list[3] = Session(nil, now - 100, "V V", "W W", "X X", "A A")
 check(#Week() == 3, "a mostly different group is its own run")
 
@@ -204,4 +204,11 @@ got = Loot.Of(Loot.Runs(run.wk)[1], "Bingo Heeler")
 check(#got == 1 and got[1].x.i == nil, "a +1 without an item")
 Loot.TakeOff(got[1])
 check(#Loot.Of(Loot.Runs(run.wk)[1], "Bingo Heeler") == 0 and #Loot.Runs(run.wk)[1].items == #run.items, "that one just goes")
+-- Raids an older test version received from other officers go at load; my own stay.
+GSwagDB = { schema = 2, sessions = { { id = "a", mine = true, r = "Hyjal Summit", at = GetServerTime(), lt = GetServerTime(), b = true, p = {}, e = {} },
+    { id = "b", r = "Onyxia's Lair", at = GetServerTime(), lt = GetServerTime(), b = true, p = {}, e = {} } } }
+local ns3 = LoadAddon("GSwag", "GSwag")
+check(#ns3.db.sessions == 1 and ns3.db.sessions[1].id == "a" and ns3.db.schema == 3, "only my own raids are kept")
+LoadAddon("GSwag", "GSwag")
+check(#GSwagDB.sessions == 1, "and that's done once")
 check(#ERRORS == 0, "no errors (" .. (ERRORS[1] or "none") .. ")")

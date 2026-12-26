@@ -1,4 +1,4 @@
--- The History tab: a week at a time, everyone from every officer's raids with a column per raid, most loot
+-- The History tab: a week at a time, everyone from the raids I was in, with a column per raid, most loot
 -- first. It opens on this week; past weeks are down the left. A click on a player lists everything they've had.
 local ADDON, ns = ...
 local L = ns.L
@@ -121,10 +121,9 @@ local function BuildPlayer(parent)
         r.dates = UI.Text(r, "", "GameFontDisableSmall", 110, -6)
         r.n = UI.Text(r, "", "GameFontNormal", UI.INNER_W - 70, -5, 46, "RIGHT")
         r.loot = UI.Piece(r, 10, -2, 18)
-        r.item = UI.Text(r, "", "GameFontHighlight", 38, -4, 230)
-        r.raid = UI.Text(r, "", "GameFontHighlightSmall", 285, -5, 130)
-        r.at = UI.Text(r, "", "GameFontHighlightSmall", 425, -5, 100)
-        r.by = UI.Text(r, "", "GameFontDisableSmall", 535, -5, 220)
+        r.item = UI.Text(r, "", "GameFontHighlight", 38, -4, 300)
+        r.raid = UI.Text(r, "", "GameFontHighlightSmall", 370, -5, 160)
+        r.at = UI.Text(r, "", "GameFontHighlightSmall", 560, -5, 100)
         b.rows[i] = r
     end
     b:EnableMouseWheel(true)
@@ -289,10 +288,9 @@ local function FillPlayer()
             r.n:SetText(w and UI.Count(w.n) or "")
             r.loot.Set(e and e.it or nil)
             r.item:SetText(x and UI.ItemName(x.i) .. (x.o and ns.GREY .. "  " .. L.OFFSPEC .. "|r" or "") or line.none and ns.GREY .. line.none .. "|r" or "")
-            r.item:SetWidth(line.none and 600 or 230)
+            r.item:SetWidth(line.none and 600 or 300)
             r.raid:SetText(e and e.run.raid or "")
             r.at:SetText(x and UI.Date(x.t) or "")
-            r.by:SetText(x and x.by and string.format(L.ADDED_BY, x.by) or "")
         end
     end
 end

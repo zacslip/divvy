@@ -14,7 +14,6 @@ Names.lua
 Loot.lua
 Group.lua
 Session.lua
-Share.lua
 Drops.lua
 #@do-not-package@
 Dev.lua

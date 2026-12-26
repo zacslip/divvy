@@ -25,7 +25,7 @@ function UI.Refresh()
     foot:ClearAllPoints()
     foot:SetPoint("TOPLEFT", PAD, -TOP - h)
     foot.reset:SetText(string.format(L.RESETS, UI.Moment(Loot.WeekStart(Loot.Week() + 1))))
-    foot.share:SetText(ns.Share.Status())
+    foot.test:SetText(ns.testDB and L.TEST_RAID or "")
 end
 function UI.ShowTab(key)
     current = key
@@ -119,7 +119,7 @@ local function Build()
     foot = CreateFrame("Frame", nil, frame)
     foot:SetSize(UI.INNER_W, FOOT)
     foot.reset = UI.Text(foot, "", "GameFontDisableSmall", 4, -8, 300)
-    foot.share = UI.Text(foot, "", "GameFontDisableSmall", UI.INNER_W - 304, -8, 300, "RIGHT")
+    foot.test = UI.Text(foot, "", "GameFontDisableSmall", UI.INNER_W - 304, -8, 300, "RIGHT")
     -- Time passing changes it too: a raid ends, the week turns over.
     C_Timer.NewTicker(60, function() ns.Safe(UI.Refresh) end)
     if ns.Dev then ns.Dev.Build(frame) end       -- only in a copy installed from source

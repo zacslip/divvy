@@ -10,7 +10,7 @@ python tools/install.py    # tests, then copies the addon into the game (see the
 
 A copy installed from source has extra buttons under the window: **Test raid: 20**, **Test raid: 40**, **Fake
 loot**, **Loot window** and **Test raid off**. They show a made-up raid with its own loot, kept apart from the
-real lists and never shared. The CurseForge build leaves them out (`Dev.lua`).
+real lists. The CurseForge build leaves them out (`Dev.lua`).
 
 ## Files
 
@@ -22,7 +22,6 @@ real lists and never shared. The CurseForge build leaves them out (`Dev.lua`).
 | `Loot.lua` | Who got what: weeks, raids, and every change (give, take off, offspec, skip). |
 | `Group.lua` | Who's in the raid and in which group. |
 | `Session.lua` | Notices raiding: starts and extends sessions, reads the lockout ID. |
-| `Share.lua` | Shares raids between officers. The only file that sends or receives. |
 | `Drops.lua` | Reads the game's loot lines into the unassigned loot. |
 | `UI/Widgets.lua` | The shared pieces: buttons, item icons, class names. |
 | `UI/Menus.lua` | The small menus: which item, take which off, fix, pick a player. |
@@ -39,7 +38,7 @@ and what WoW Forever allows. `tests/test_rules.lua` checks most of them.
 - **No automation.** Only the player's own click adds, removes or resets loot. No chat lines.
 - **No workarounds.** If the game blocks or hides something, we go without it.
 - **Free and readable.** Plain Lua, no adverts or donation asks in game.
-- **Player data stays with the officers.** `Share.lua` sends to the guild's officer channel and nowhere else.
+- **Player data stays put.** Nothing is sent to anyone.
 - **Never touch Blizzard's globals or panels**: no `UISpecialFrames`, no `ShowUIPanel` / `HideUIPanel`,
   no hooks, no game pop-ups, no combat log.
 - **Secret values**: in a fight the game hides some answers (names too), and even comparing one is an

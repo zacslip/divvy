@@ -90,7 +90,7 @@ end)
 -- Saved data, per account. Loot.lua describes a session.
 
 local DEFAULTS = {
-    schema = 2,
+    schema = 3,
     settings = { minimap = true, minimapAngle = 225, dropWindow = true, dropRares = false, minusKey = "SHIFT" },
     window = {}, dropWindow = {},      -- where the two windows were dragged to
     sessions = {},               -- oldest first
@@ -111,8 +111,14 @@ end
 ns.OnEvent("ADDON_LOADED", function(name)
     if name ~= ADDON then return end
     if type(GSwagDB) ~= "table" then GSwagDB = {} end
+    local old = GSwagDB.schema and GSwagDB.schema < 3
     Fill(GSwagDB, DEFAULTS)
     ns.db = GSwagDB
+    if old then
+        -- Test versions shared raids between officers: keep only my own.
+        for i = #ns.db.sessions, 1, -1 do if not ns.db.sessions[i].mine then table.remove(ns.db.sessions, i) end end
+        ns.db.schema = 3
+    end
     for _, e in ipairs(pending) do table.insert(ns.db.errors, e) end
     wipe(pending)
     ns.Fire("LOADED")

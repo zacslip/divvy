@@ -133,17 +133,15 @@ check(Count("Raider Sf") == 0 and Count("Raider Sf", Loot.Find(Loot.Runs(), ns.d
 Pick("Onyxia's Lair")
 check(Seen(string.format(L.NOW_SESSION, 1)), "and back to the one I'm in")
 
--- Another officer's raids, two of the same one.
+-- Another raid I was in this week, without my current group's people.
 local now = GetServerTime()
-for i, who in ipairs({ "Bea Officer", "Cat Leader" }) do
-    local s = { id = "9-" .. i, me = who, g = "The Good Sorts", r = "Barrow Deeps", li = 50 + i, at = now - 7200, lt = now - 3600, b = true, p = {}, sg = {}, e = {} }
-    for k = 1, 10 do s.p["Other " .. string.char(64 + i) .. string.char(96 + k)] = "PRIEST"; s.sg["Other " .. string.char(64 + i) .. string.char(96 + k)] = k > 5 and 2 or 1 end
-    ns.db.sessions[#ns.db.sessions + 1] = s
+do
+    local s = { id = "9-1", r = "Barrow Deeps", li = 51, at = now - 7200, lt = now - 3600, b = true, p = {}, sg = {}, e = {} }
+    for k = 1, 10 do s.p["Other A" .. string.char(96 + k)] = "PRIEST"; s.sg["Other A" .. string.char(96 + k)] = k > 5 and 2 or 1 end
+    table.insert(ns.db.sessions, 1, s)
 end
 Pick("Barrow Deeps")
-check(Row("Other Aa") ~= nil or Row("Other Ba") ~= nil, "another officer's raid, by group")
-check(Has("Bea Officer, ") or Has("Cat Leader, "), "says whose it was")
-check(Seen("Group 4") ~= nil and not Row("Bluey Heeler"), "without my own raid's people")
+check(Row("Other Aa") and Has("Your raid, ") and Seen("Group 4") and not Row("Bluey Heeler"), "an earlier raid shows its own people, by group")
 Enter("Hyjal Summit", 534)
 Tick(1)
 
@@ -158,7 +156,7 @@ assert(Head(L.COL_PLAYER)):Click()
 check(find(function(o) return o.row and o.cells and o:IsVisible() end).row.name == "Bluey Heeler", "a heading sorts by it")
 Head(L.COL_TOTAL):Click()
 find(function(o) return o.row and o.cells and o:IsVisible() end).name:Click()
-check(Seen("Raider Sb") and Seen(string.format(L.PLAYER_SUM, 2, 2) .. " " .. string.format(L.PLAYER_LAST, UI.Date(GetServerTime()))) and Has("Added by "),
+check(Seen("Raider Sb") and Seen(string.format(L.PLAYER_SUM, 2, 2) .. " " .. string.format(L.PLAYER_LAST, UI.Date(GetServerTime()))),
     "a click on a player: everything they've had")
 Click(L.BACK)
 check(Seen(L.COL_TOTAL), "and back to the week")
@@ -233,9 +231,7 @@ check(not GSwagMinimapButton:IsShown(), "/gswag minimap hides the button")
 SlashCmdList.GSWAG("minimap")
 check(GSwagMinimapButton:IsShown(), "and shows it")
 for _, cmd in ipairs({ "center", "errors", "what" }) do SlashCmdList.GSWAG(cmd) end
-for _, m in ipairs(SENT) do if m.channel ~= "OFFICER" then check(false, "sent on " .. m.channel) end end
-check(#WHISPERS == 0, "nothing goes to chat, and messages only to officers")
-check(Seen(L.SHARE_WAIT), "the window doesn't claim sharing works before a message came through")
+check(#WHISPERS == 0 and #SENT == 0, "nothing goes to chat")
 check(#ERRORS == 0, "no errors (" .. (ERRORS[1] or "none") .. ")")
 
 -- An error in our code shows once, and is saved with a count.

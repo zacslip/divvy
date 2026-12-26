@@ -1,5 +1,5 @@
 -- Reads the game's loot lines. When someone in my raid receives an epic it goes on the unassigned list
--- (Loot.Got). Nothing here counts loot: an officer's click does.
+-- (Loot.Got). Nothing here counts loot: only a click does.
 local ADDON, ns = ...
 local Public = ns.Public
 

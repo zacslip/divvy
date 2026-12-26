@@ -44,8 +44,7 @@ function Raid.ShowsLive() local run = Run() return run ~= nil and run.live == tr
 
 local function Where(run)
     if run.live then return L.NOW end
-    if run.mine or not run.by then return string.format(L.LAST_MINE, UI.Date(run.s[1].at)) end
-    return string.format(L.BY_OFFICER, run.by, UI.Date(run.s[1].at))
+    return string.format(L.LAST_MINE, UI.Date(run.s[1].at))
 end
 
 ---------------------------------------------------------------------------------------------------
