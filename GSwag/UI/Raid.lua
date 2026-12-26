@@ -162,19 +162,19 @@ local function Fill(r, p, runs, run, mode)
 end
 
 ---------------------------------------------------------------------------------------------------
--- The loot totals: everyone who's had loot this week, most first: from the raid showing, the week, and all time.
+-- The loot totals: everyone who's had loot this week, from the raid showing, the
+-- week, and all time. Most this week first, until a heading is clicked.
 
 local TOTAL_ROW, TOTAL_ROWS, TOTAL_TOP = 16, 38, 50
 local totalFirst = 1
+local totalSort = { key = "total", up = false }
 
 local function Totals()
     local t = UI.Box(page, LEFT_W + GAP, 0, TOTALS_W, 100)
     UI.BoxTitle(t, L.TOTALS, TOTALS_W)
-    UI.Text(t, "#", "GameFontDisableSmall", 8, -32, 20, "RIGHT")
-    UI.Text(t, L.COL_PLAYER, "GameFontDisableSmall", 36, -32)
-    UI.Text(t, L.COL_RAID, "GameFontDisableSmall", TOTALS_W - 126, -32, 40, "CENTER")
-    UI.Text(t, L.COL_WEEK, "GameFontDisableSmall", TOTALS_W - 86, -32, 40, "CENTER")
-    UI.Text(t, L.COL_ALL, "GameFontDisableSmall", TOTALS_W - 46, -32, 40, "CENTER")
+    UI.Text(t, "#", "GameFontHighlightSmall", 8, -32, 20, "RIGHT")
+    t.heads = {}
+    for i = 1, 4 do t.heads[i] = UI.Heading(t, totalSort, function() totalFirst = 1; UI.Refresh() end) end
     t.empty = UI.Text(t, L.TOTALS_EMPTY, "GameFontDisable", 16, -90, TOTALS_W - 32, "CENTER")
     t.empty:SetWordWrap(true)
     t.shown = UI.Text(t, "", "GameFontDisableSmall", 10, 0, TOTALS_W - 20, "CENTER")
@@ -188,10 +188,10 @@ local function Totals()
         hl:SetAllPoints()
         hl:SetColorTexture(1, 0.82, 0, 0.12)
         r.rank = UI.Text(r, "", "GameFontDisableSmall", 4, -3, 20, "RIGHT")
-        r.name = UI.Text(r, "", "GameFontHighlightSmall", 32, -3, TOTALS_W - 162)
-        r.here = UI.Text(r, "", "GameFontHighlightSmall", TOTALS_W - 130, -3, 40, "CENTER")
-        r.week = UI.Text(r, "", "GameFontHighlightSmall", TOTALS_W - 90, -3, 40, "CENTER")
-        r.ever = UI.Text(r, "", "GameFontNormalSmall", TOTALS_W - 50, -3, 40, "CENTER")
+        r.name = UI.Text(r, "", "GameFontHighlightSmall", 32, -3, TOTALS_W - 178)
+        r.here = UI.Text(r, "", "GameFontHighlightSmall", TOTALS_W - 146, -3, 44, "CENTER")
+        r.week = UI.Text(r, "", "GameFontHighlightSmall", TOTALS_W - 100, -3, 44, "CENTER")
+        r.ever = UI.Text(r, "", "GameFontHighlightSmall", TOTALS_W - 54, -3, 44, "CENTER")
         r:SetScript("OnClick", function() ns.Safe(ns.HistoryUI.ShowPlayer, r.who) end)
         UI.Tip(r, function() return r.who, L.PLAYER_TIP end)
         t.rows[i] = r
@@ -206,15 +206,16 @@ local function FillTotals(runs, run, h)
     local _, all = Loot.AllTime()
     for _, r in ipairs(Loot.Table(runs).rows) do
         if r.total > 0 then
-            r.here = select(2, Loot.Of(run, r.name))
+            r.here, r.ever = select(2, Loot.Of(run, r.name)), all[r.name].total
             had[#had + 1] = r
         end
     end
-    table.sort(had, function(a, b)
-        if a.total ~= b.total then return a.total > b.total end
-        if a.here ~= b.here then return a.here > b.here end
-        return a.name < b.name
-    end)
+    UI.SortRows(had, totalSort, function(r) return r[totalSort.key] end)
+    local any = #had > 0
+    t.heads[1].Set("name", any and L.COL_PLAYER or nil, 36, -28, 90, 18)
+    t.heads[2].Set("here", any and L.COL_RAID or nil, TOTALS_W - 142, -28, 44, 18, true, L.RAID_TOTAL_TIP)
+    t.heads[3].Set("total", any and L.COL_WEEK or nil, TOTALS_W - 96, -28, 44, 18, true, L.WEEK_TOTAL_TIP)
+    t.heads[4].Set("ever", any and L.COL_ALL or nil, TOTALS_W - 50, -28, 44, 18, true, L.ALL_TOTAL_TIP)
     t:SetHeight(h)
     t.empty:SetShown(#had == 0)
     local fits = math.min(TOTAL_ROWS, math.floor((h - TOTAL_TOP - 4) / TOTAL_ROW))
@@ -229,8 +230,8 @@ local function FillTotals(runs, run, h)
             r.rank:SetText(totalFirst + i - 1)
             r.name:SetText(UI.Name(p.name, p.class))
             r.here:SetText(UI.Count(p.here))
-            r.week:SetText(p.total)
-            r.ever:SetText(all[p.name].total)
+            r.week:SetText(UI.Count(p.total))
+            r.ever:SetText(UI.Count(p.ever))
         end
     end
     t.shown:SetText(more and string.format(L.DROPS_MORE, totalFirst, totalFirst + fits - 1, #had) or "")

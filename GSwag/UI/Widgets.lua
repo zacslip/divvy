@@ -176,6 +176,66 @@ function UI.PieceRow(parent, x, y, max)
     return r
 end
 
+-- Sorting a list by its headings: st = { key, up }. A click on a heading sorts by it, most first (names from
+-- A); another click turns it round. Every heading looks the same but the chosen one: gold, with an arrow.
+function UI.Heading(parent, st, after)
+    local h = CreateFrame("Button", nil, parent)
+    h.text = UI.Text(h, "", "GameFontHighlightSmall", 0, 0, 80)
+    h.text:ClearAllPoints()
+    h.text:SetPoint("BOTTOMLEFT", 0, 3)
+    h.text:SetWordWrap(true)
+    h.arrow = h:CreateTexture(nil, "ARTWORK")
+    h.arrow:SetSize(10, 10)
+    local hl = h:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 0.82, 0, 0.12)
+    h:SetScript("OnClick", function()
+        if st.key == h.key then st.up = not st.up else st.key, st.up = h.key, h.key == "name" end
+        ns.Safe(after)
+    end)
+    UI.Tip(h, function() return h.tip or L.SORT_TIP, h.tip and L.SORT_TIP end)
+    -- text nil: not shown. Numbers are centred, words start at the left.
+    function h.Set(key, text, x, y, w, tall, centre, tip)
+        h:SetShown(text ~= nil)
+        if not text then return end
+        local on = st.key == key
+        h.key, h.tip = key, tip
+        h:ClearAllPoints()
+        h:SetPoint("TOPLEFT", x, y)
+        h:SetSize(w, tall)
+        -- Centred words leave room at the side for the arrow (and wrap onto two lines).
+        h.text:ClearAllPoints()
+        h.text:SetPoint("BOTTOMLEFT", centre and 6 or 0, 3)
+        h.text:SetWidth(centre and w - 12 or w)
+        h.text:SetJustifyH(centre and "CENTER" or "LEFT")
+        h.text:SetText((on and ns.GOLD or "|cffffffff") .. text .. "|r")
+        h.arrow:SetShown(on)
+        h.arrow:SetTexture("Interface\\Buttons\\Arrow-" .. (st.up and "Up" or "Down") .. "-Up")
+        h.arrow:ClearAllPoints()
+        if centre then
+            h.arrow:SetPoint("BOTTOMRIGHT", 3, 1)
+        else
+            h.arrow:SetPoint("BOTTOMLEFT", math.min(w - 10, h.text:GetStringWidth() + 3), 1)
+        end
+    end
+    return h
+end
+-- Sorts rows by st, with value(row) for its column. A nil value goes last either way, then more loot, then names.
+function UI.SortRows(rows, st, value)
+    local v = {}
+    for _, r in ipairs(rows) do if st.key == "name" then v[r] = r.name else v[r] = value(r) end end
+    table.sort(rows, function(a, b)
+        local x, y = v[a], v[b]
+        if x ~= y then
+            if x == nil or y == nil then return y == nil end
+            if st.up then return x < y end
+            return x > y
+        end
+        if a.total ~= b.total then return a.total > b.total end
+        return a.name < b.name
+    end)
+end
+
 -- A dark box over the window (the menus and the raid list).
 function UI.Panel(parent, w, name)
     local m = CreateFrame("Frame", name, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)

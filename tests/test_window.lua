@@ -269,7 +269,16 @@ do
         local list = findAll(function(o) return o.who and o.rank and o:IsVisible() end)
         check(#list == 2 and list[1].who == "Aa Aa" and Plain(list[1].here._text) == "1" and Plain(list[1].week._text) == "3" and Plain(list[1].ever._text) == "8" and list[2].who == "Bb Bb",
             "loot totals: who's had loot this week, most first, for the raid showing, the week and all time")
-        list[2]:Click()
+        -- Every heading sorts, and a second click turns it round.
+        local function First() return find(function(o) return o.who and o.rank and o:IsVisible() end).who end
+        for _, w in ipairs({ { "here", "Bb Bb" }, { "ever", "Aa Aa" }, { "total", "Aa Aa" }, { "name", "Aa Aa" } }) do
+            local h = find(function(o) return o.key == w[1] and o.arrow and o:IsVisible() end)
+            h:Click()
+            local one = First()
+            h:Click()
+            check(one == w[2] and First() ~= one and h.arrow:IsVisible(), "loot totals sort by " .. w[1] .. ", both ways")
+        end
+        find(function(o) return o.who == "Bb Bb" and o.rank and o:IsVisible() end):Click()
         check(Seen("Bb Bb") and Has("2 this week, 2 in the last 4 weeks") == nil and Has("7 all time"), "a click there shows everything they've had")
         Click(L.TAB_HISTORY)
         local function All(name)
@@ -281,6 +290,18 @@ do
         check(All("Aa Aa") == "2 5 1  = 8" and All("Bb Bb") == "0 2 5  = 7" and All("Cc Cc") == "0 0 0  = 0", "all time: a number beside each raid's items, then the total")
         find(function(o) return o.key == "all" and o:IsVisible() end):Click()
         check(find(function(o) return o.row and o.all and o:IsVisible() end).row.name == "Aa Aa", "they sort too")
+        local n = 0
+        for _, h in ipairs(findAll(function(o) return o.key and o.arrow and o:IsVisible() end)) do
+            for _ = 1, 2 do h:Click() end
+            n = n + 1
+        end
+        check(n == 10 and #ERRORS == 1, "every History heading can be clicked, both ways")
+        local h = find(function(o) return o.key == "Barrow Deeps" and o:IsVisible() end)
+        for _ = 1, 2 do
+            h:Click()
+            local rows = findAll(function(o) return o.row and o.all and o:IsVisible() end)
+            check(not rows[#rows].row.by["Barrow Deeps"], "who wasn't in a raid is last, either way")
+        end
     else
         check(false, "the test's clock is too near the reset")
     end

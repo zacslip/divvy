@@ -10,13 +10,14 @@ ns.HistoryUI = History
 
 History.HEIGHT = 460
 local SIDE, GAP, ROW, ROWS, WEEKS, MAX_COLS = 160, 6, 23, 17, 10, 5
-local NUM_W, ALL_W = 54, 34         -- the total columns, and the all-time number beside a raid's items
+local NUM_W, ALL_W = 60, 42         -- the total columns, and the all-time number beside a raid's items
 local TABLE_W = UI.INNER_W - SIDE - GAP
 
 local page
 local week                       -- the week showing; nil: this week
 local player                     -- the name showing, or nil for the week's list
-local firstRow, firstWeek, sort = 1, 1, "total"
+local firstRow, firstWeek = 1, 1
+local sort = { key = "total", up = false }
 
 function History.ShowThisWeek() week, player, firstRow, firstWeek = nil, nil, 1, 1 end
 function History.ShowPlayer(name)
@@ -58,21 +59,13 @@ local function BuildTable(parent)
     local b = UI.Box(parent, SIDE + GAP, 0, TABLE_W, History.HEIGHT)
     b.title = UI.Text(b, "", "GameFontNormalLarge", 10, -9)
     b.sum = UI.Text(b, "", "GameFontHighlightSmall", 160, -13)
-    b.shown = UI.Text(b, "", "GameFontDisableSmall", TABLE_W - NUM_W - 220, -13, 200, "RIGHT")
-    b.all = UI.Fill(b, TABLE_W - NUM_W - 8, -4, NUM_W + 4, History.HEIGHT - 8, 0.35, 0.05, 0.04, 0.35)
+    b.shown = UI.Text(b, "", "GameFontDisableSmall", TABLE_W - 210, -13, 200, "RIGHT")
     b.empty = UI.Text(b, "", "GameFontDisable", 40, -160, TABLE_W - 80, "CENTER")
     b.empty:SetWordWrap(true)
-    -- Headings: the name, a raid each, the session, the total. A click sorts by it.
+    -- Headings: the name, session, week and all-time totals, then each raid's items and all-time number.
     b.heads = {}
     for i = 1, 4 + 2 * MAX_COLS do
-        local h = CreateFrame("Button", nil, b)
-        h.text = UI.Text(h, "", "GameFontDisableSmall", 0, 0, 80)
-        h.text:ClearAllPoints()
-        h.text:SetPoint("BOTTOMLEFT", 0, 3)
-        h.text:SetWordWrap(true)
-        h:SetScript("OnClick", function() sort, firstRow = h.key, 1; ns.Safe(UI.Refresh) end)
-        UI.Tip(h, function() return h.tip or L.SORT_TIP, h.tip and L.SORT_TIP end)
-        b.heads[i] = h
+        b.heads[i] = UI.Heading(b, sort, function() firstRow = 1; UI.Refresh() end)
     end
     b.rows = {}
     for i = 1, ROWS do
@@ -99,7 +92,7 @@ local function BuildTable(parent)
         for c = 1, MAX_COLS do r.all[c] = UI.Text(r, "", "GameFontHighlight", 0, -5, ALL_W, "CENTER") end
         r.session = UI.Text(r, "", "GameFontHighlight", TABLE_W - 12 - 3 * NUM_W, -5, NUM_W, "CENTER")
         r.total = UI.Text(r, "", "GameFontHighlight", TABLE_W - 12 - 2 * NUM_W, -5, NUM_W, "CENTER")
-        r.ever = UI.Text(r, "", "GameFontNormal", TABLE_W - 10 - NUM_W, -5, NUM_W, "CENTER")
+        r.ever = UI.Text(r, "", "GameFontHighlight", TABLE_W - 12 - NUM_W, -5, NUM_W, "CENTER")
         b.rows[i] = r
     end
     b:EnableMouseWheel(true)
@@ -197,31 +190,19 @@ local function FillTable(wk)
     local any = #t.rows > 0
     local left, right = 156, TABLE_W - 16 - (this and 3 or 2) * NUM_W
     local w = #cols > 0 and (right - left) / #cols or 0
-    b.all:SetShown(any)
 
-    local function Head(i, key, text, x, width, justify, tip)
-        local h = b.heads[i]
-        h:SetShown(text ~= nil)
-        if not text then return end
-        h.key, h.tip = key, tip
-        h:ClearAllPoints()
-        h:SetPoint("TOPLEFT", x, -32)
-        h:SetSize(width, 29)
-        h.text:SetWidth(width)
-        h.text:SetJustifyH(justify or "LEFT")
-        h.text:SetText((sort == key and ns.GOLD or ns.GREY) .. text .. "|r")
-    end
-    local known = sort == "total" or sort == "name" or sort == "all" or (sort == "session" and this)
-    for _, c in ipairs(cols) do known = known or sort == c.name or sort == "all " .. c.name end
-    if not known then sort = "total" end
-    Head(1, "name", any and L.COL_PLAYER or nil, 33, 110)
-    Head(2, "session", any and this and L.COL_SESSION or nil, TABLE_W - 8 - 3 * NUM_W, NUM_W, "CENTER", L.SESSION_TIP)
-    Head(3, "total", any and L.COL_TOTAL or nil, TABLE_W - 8 - 2 * NUM_W, NUM_W, "CENTER")
-    Head(4, "all", any and L.COL_EVER or nil, TABLE_W - 6 - NUM_W, NUM_W, "CENTER", L.ALL_TOTAL_TIP)
+    local known = sort.key == "total" or sort.key == "name" or sort.key == "all" or (sort.key == "session" and this)
+    for _, c in ipairs(cols) do known = known or sort.key == c.name or sort.key == "all " .. c.name end
+    if not known then sort.key, sort.up = "total", false end
+    local h, Y, TALL = b.heads, -32, 29
+    h[1].Set("name", any and L.COL_PLAYER or nil, 33, Y, 110, TALL)
+    h[2].Set("session", any and this and L.COL_SESSION or nil, TABLE_W - 8 - 3 * NUM_W, Y, NUM_W, TALL, true, L.SESSION_TIP)
+    h[3].Set("total", any and L.COL_TOTAL or nil, TABLE_W - 8 - 2 * NUM_W, Y, NUM_W, TALL, true)
+    h[4].Set("all", any and L.COL_EVER or nil, TABLE_W - 8 - NUM_W, Y, NUM_W, TALL, true, L.ALL_TOTAL_TIP)
     for i = 1, MAX_COLS do
         local c, x = any and cols[i], left + 4 + (i - 1) * w
-        Head(4 + i, c and c.name, c and c.name or nil, x + ALL_W + 4, w - ALL_W - 12)
-        Head(4 + MAX_COLS + i, c and "all " .. c.name, c and L.ALL_TIME or nil, x, ALL_W, "CENTER",
+        h[4 + i].Set(c and c.name, c and c.name or nil, x + ALL_W + 4, Y, w - ALL_W - 12, TALL)
+        h[4 + MAX_COLS + i].Set(c and "all " .. c.name, c and L.ALL_TIME or nil, x, Y, ALL_W, TALL, true,
             c and string.format(L.ALL_TIP, c.name))
     end
 
@@ -230,26 +211,19 @@ local function FillTable(wk)
         for _, raid in ipairs(p and c.raids or {}) do n = n + (p.has[raid] or 0) end
         return n
     end
-    local function Key(r)
-        if sort == "total" or sort == "name" then return r.total end
-        if sort == "session" then return r.session end
-        if sort == "all" then return all[r.name] and all[r.name].total or 0 end
-        for _, c in ipairs(cols) do if sort == "all " .. c.name then return AllTime(r.name, c) end end
-        local n = -1
+    UI.SortRows(t.rows, sort, function(r)
+        if sort.key == "total" then return r.total end
+        if sort.key == "session" then return r.session end
+        if sort.key == "all" then return all[r.name] and all[r.name].total or 0 end
+        local n
         for _, c in ipairs(cols) do
-            if c.name == sort then
-                for _, raid in ipairs(c.raids) do if r.by[raid] then n = math.max(n, 0) + (r.has[raid] or 0) end end
+            if sort.key == "all " .. c.name then return AllTime(r.name, c) end
+            if sort.key == c.name then
+                -- What they got that week; nil when they weren't there.
+                for _, raid in ipairs(c.raids) do if r.by[raid] then n = (n or 0) + (r.has[raid] or 0) end end
             end
         end
         return n
-    end
-    for _, r in ipairs(t.rows) do r.key = Key(r) end
-    table.sort(t.rows, function(x, y)
-        if sort ~= "name" then
-            if x.key ~= y.key then return x.key > y.key end
-            if x.total ~= y.total then return x.total > y.total end
-        end
-        return x.name < y.name
     end)
 
     b.shown:SetText(Shown(t.rows, ROWS))
