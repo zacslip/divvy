@@ -9,6 +9,12 @@ Open it with **/ynmloot** or the minimap button.
 - Once you're inside the raid, click **+1** next to a name when they get a piece of loot. One click is one piece, whatever the item is.
 - The totals sit right beside the groups, most loot first: **Week** for this raid lockout, **Session** for the raiding you're doing now.
 
+**New loot**
+- When someone in your raid receives an epic, a small window shows the item and who got it. Click **+1** to count it.
+- Went to someone else? Click the name and pick them. Don't want it counted? **X** skips it.
+- Drag the window anywhere and it stays there, or turn it off in **Settings** and use the **New Loot** tab instead.
+- Items keep their icon and tooltip: click a player's name on the Loot Tracker tab to see what they got this week.
+
 **More than one raid a week**
 - Each raid has its own count. A small **+n** beside a name is loot from the week's other raids: click it to see which ones.
 

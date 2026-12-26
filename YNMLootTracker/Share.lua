@@ -75,7 +75,7 @@ local function SendPieces(list, kind, id, pieces)
 end
 
 local function Entry(x)
-    return table.concat({ x.k, x.w, CLASS_NO[x.c] or 0, x.t, x.by or "", x.d and 1 or 0 }, ":")
+    return table.concat({ x.k, x.w, CLASS_NO[x.c] or 0, x.t, x.by or "", x.d and 1 or 0, x.i or 0 }, ":")
 end
 local function Session(list, s)
     Send(list, "S", s.id, s.r, s.at, s.lt, s.li or 0, s.b and 1 or 0)
@@ -223,14 +223,16 @@ end
 function take.E(id, list)
     local s = Id(id) and Find(id)
     if not s or s.g ~= Guild() or type(list) ~= "string" then return end
-    for k, w, class, t, by, d in list:gmatch("([^:;]+):([^:;]+):(%d+):(%d+):([^:;]*):([01])") do
+    for k, w, class, t, by, d, item in list:gmatch("([^:;]+):([^:;]+):(%d+):(%d+):([^:;]*):([01]):(%d+)") do
         local have
         for _, x in ipairs(s.e) do if x.k == k then have = x end end
-        w, t = Name(w), Time(t)
+        w, t, item = Name(w), Time(t), Num(item, 1, 2 ^ 31)
         if have then
             have.d = have.d or d == "1" or nil
         elseif Id(k) and w and t and #s.e < MAX_LOOT then
-            table.insert(s.e, { k = k, w = w, c = CLASSES[tonumber(class)] or "", t = t, by = Name(by), d = d == "1" or nil })
+            local x = { k = k, w = w, c = CLASSES[tonumber(class)] or "", t = t, i = item, by = Name(by), d = d == "1" or nil }
+            table.insert(s.e, x)
+            if not x.d then ns.Fire("ADDED", s, x) end
             table.sort(s.e, function(a, b) if a.t ~= b.t then return a.t < b.t end return a.k < b.k end)
         end
     end

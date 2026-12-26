@@ -86,6 +86,45 @@ function UI.ClassIcon(parent, x, y, size)
     return t
 end
 
+-- An item: its icon, its name in its quality's colour, and the game's own tooltip. w = the name's room
+-- (nil: just the icon). item.Set(id, name, quality): name and quality only until the game has them.
+local QUALITY = { [2] = "|cff1eff00", [3] = "|cff0070dd", [4] = "|cffa335ee", [5] = "|cffff8000" }
+function UI.Item(parent, x, y, size, w)
+    local b = CreateFrame("Frame", nil, parent)
+    b:SetPoint("TOPLEFT", x, y)
+    b:SetSize(size + (w and w + 6 or 0), size)
+    b:EnableMouse(true)
+    b.icon = UI.ClassIcon(b, 0, 0, size)
+    if w then
+        b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        b.text:SetPoint("LEFT", size + 6, 0)
+        b.text:SetWidth(w)
+        b.text:SetJustifyH("LEFT")
+        b.text:SetWordWrap(false)
+    end
+    function b.Set(id, name, quality)
+        b.id = id
+        b:SetShown(id ~= nil)
+        if not id then return end
+        local icon = C_Item.GetItemIconByID and ns.Public(C_Item.GetItemIconByID(id))
+        b.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+        if not b.text then return end
+        local n, _, q = (C_Item.GetItemInfo or GetItemInfo)(id)
+        n, q = ns.Public(n, "string") or name, ns.Public(q, "number") or quality or 4
+        if not n and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+        b.text:SetText((QUALITY[q] or "|cffffffff") .. (n or string.format(L.ITEM_LOADING, id)) .. "|r")
+    end
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        local ok = GameTooltip.SetItemByID and pcall(GameTooltip.SetItemByID, GameTooltip, b.id)
+        if not ok then pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. b.id) end
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:Hide()
+    return b
+end
+
 -- A name in its class colour, grey when offline.
 function UI.Name(name, class, online)
     if online == false then return ns.GREY .. name .. "|r" end

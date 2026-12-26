@@ -23,6 +23,7 @@ The CurseForge build leaves them out (`Dev.lua`).
 | `Group.lua` | Who's in the raid and in which group. |
 | `Session.lua` | Notices raiding: starts and extends sessions, reads the lockout ID. |
 | `Share.lua` | Shares counts between officers. The only file that sends or receives. |
+| `Drops.lua` | Loot waiting to be counted, read from the game's loot lines. |
 | `UI/` | The window (`Window.lua`), the Loot Tracker tab (`Lists.lua`), the minimap button. |
 | `Dev.lua` | The test raids. |
 

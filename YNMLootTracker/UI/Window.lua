@@ -21,7 +21,7 @@ local TOTAL_ROW, TOTAL_TOP, TOTAL_FOOT = 13, 56, 28
 local function TotalsFit(mode) return math.floor((mode.h - TOTAL_TOP - TOTAL_FOOT) / TOTAL_ROW) end
 local HISTORY_SHOWN = 3
 
-local frame, roster, lists, foot
+local frame, roster, lists, drops, settings, foot
 local tabs, current = {}, "roster"
 UI.bench = false                 -- the lists show the benched players instead of the raid
 
@@ -34,6 +34,15 @@ end
 function UI.BenchTip()
     if UI.bench then return nil end
     return L.BENCHED_TIP, L.BENCHED_TIP_2
+end
+
+-- Is the New Loot tab on the screen? (Then the loot window needn't show.)
+function UI.OnDropsTab() return frame ~= nil and frame:IsShown() and current == "drops" end
+
+-- A +1 counts the loot that player has waiting, when there is some.
+function UI.PlusTip(run, name)
+    local d = ns.Drops.For(run, name)
+    return string.format(L.PLUS_TIP, name), d and d.n or L.PLUS_TIP_2
 end
 
 local function OpenLists(show, ...)
@@ -74,11 +83,11 @@ local function BuildGroup(parent, g)
         r.name = UI.Text(r, "", "GameFontHighlight", 23, -4, 120)
         r.other = UI.OtherLink(r, 146, -1, 28, 17)
         r.count = UI.Text(r, "", "GameFontNormal", 174, -4, 20, "RIGHT")
-        r.plus = UI.Button(r, L.PLUS, 36, 200, 0, function() Loot.Add(roster.run, r.person.name, r.person.class) end, 19)
+        r.plus = UI.Button(r, L.PLUS, 36, 200, 0, function() ns.Drops.Plus(roster.run, r.person.name, r.person.class) end, 19)
         if r.plus.SetMotionScriptsWhileDisabled then r.plus:SetMotionScriptsWhileDisabled(true) end
         UI.Tip(r.plus, function()
             if not r.plus:IsEnabled() then return L.PLUS_OFF, L.PLUS_OFF_2 end
-            return string.format(L.PLUS_TIP, r.person.name), L.PLUS_TIP_2
+            return UI.PlusTip(roster.run, r.person.name)
         end)
         box.rows[i] = r
     end
@@ -251,7 +260,15 @@ function UI.Refresh()
     local now = Loot.Now(runs)
     roster:SetShown(current == "roster")
     lists:SetShown(current == "loot")
-    if current == "roster" then
+    drops:SetShown(current == "drops")
+    settings:SetShown(current == "settings")
+    local waiting = #ns.Drops.List()
+    tabs.drops:SetText(waiting > 0 and string.format(L.TAB_DROPS_N, waiting) or L.TAB_DROPS)
+    if current == "drops" then
+        ns.DropsUI.RefreshPage(mode.h)
+    elseif current == "settings" then
+        ns.SettingsUI.Refresh(mode.h)
+    elseif current == "roster" then
         roster.run = now
         local main, bench = Loot.Rows(runs, now, UI.Here(now, now))
         RefreshGroups(mode, now, main)
@@ -362,12 +379,16 @@ local function Build()
     version:SetText("v" .. ns.VERSION)
     BuildTab("roster", L.TAB_ROSTER, 66, 110)
     BuildTab("loot", L.TAB_LOOT, 180, 130)
+    BuildTab("drops", L.TAB_DROPS, 314, 130)
+    BuildTab("settings", L.TAB_SETTINGS, 448, 100)
 
     local content = CreateFrame("Frame", nil, frame)
     content:SetPoint("TOPLEFT", PAD, -TOP)
     content:SetPoint("BOTTOMRIGHT", -PAD, PAD)
     BuildRoster(content)
     lists = ns.Lists.Build(content)
+    drops = ns.DropsUI.BuildPage(content)
+    settings = ns.SettingsUI.Build(content)
     BuildFoot()
     if ns.Dev then ns.Dev.Build(frame) end       -- only in a copy installed from source
 end
@@ -384,3 +405,6 @@ end
 
 ns.Listen("GROUP", UI.Refresh)
 ns.Listen("LOOT", UI.Refresh)
+ns.Listen("SETTINGS", UI.Refresh)
+-- An item's name arrived from the server.
+ns.OnEvent("ITEM_DATA_LOAD_RESULT", UI.Refresh)

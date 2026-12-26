@@ -5,8 +5,8 @@
 --     li = the raid lockout's ID once the game gives it, g = the guild it was counted in,
 --     mine = true when I was there (else it came from another officer, Share.lua), me = my character,
 --     p = { ["First Surname"] = class } everyone who was in it,
---     e = { { k = ID, w = "First Surname", c = class, t = when, by = who clicked, d = true once taken
---             back }, ... } the loot, oldest first }
+--     e = { { k = ID, w = "First Surname", c = class, t = when, i = item ID if known, by = who
+--             clicked, d = true once taken back }, ... } the loot, oldest first }
 -- A run is one raid lockout: that raid's sessions in one of the game's reset weeks. Each run has its own
 -- count, and a new week starts at zero by itself: nothing is ever reset or moved, only counted.
 local ADDON, ns = ...
@@ -171,7 +171,7 @@ end
 -- Everyone in the run, in two lists: who's here and who's benched (raided this lockout, not here now).
 -- here = the raid group as it is ({ name, class }), or nil for whoever was in the latest session.
 -- Each: { name, class, week, session = in the latest session, other = from other raids that week,
--- came = sessions they were in, of = sessions, last = their last piece }. Most loot first, then by name.
+-- came = sessions they were in, of = sessions, last = when they last got one, item = what }. Most loot first, then by name.
 function Loot.Rows(runs, run, here)
     local by, main, bench = {}, {}, {}
     local function Row(name, class)
@@ -192,7 +192,8 @@ function Loot.Rows(runs, run, here)
         end
         for _, x in ipairs(s.e) do
             local r = Row(x.w, x.c)
-            r.week, r.last = r.week + 1, math.max(r.last or 0, x.t)
+            r.week = r.week + 1
+            if not r.last or x.t >= r.last then r.last, r.item = x.t, x.i end
             if s == latest then r.session = r.session + 1 end
         end
     end
@@ -218,14 +219,15 @@ function Loot.Rows(runs, run, here)
     return main, bench
 end
 
--- What someone got in the other raids of run's week: { { run, t }, ... }, latest first.
-function Loot.Elsewhere(runs, run, name)
+-- What someone got in run's week: { { run, t, i }, ... }, latest first. all = with run itself, else only
+-- the other raids.
+function Loot.Pieces(runs, run, name, all)
     local out = {}
     for _, other in ipairs(runs) do
-        if other.key ~= run.key and other.wk == run.wk then
+        if (all or other.key ~= run.key) and other.wk == run.wk then
             for _, s in ipairs(other.s) do
                 for _, x in ipairs(s.e) do
-                    if x.w == name then out[#out + 1] = { run = other, t = x.t } end
+                    if x.w == name then out[#out + 1] = { run = other, t = x.t, i = x.i } end
                 end
             end
         end
@@ -253,11 +255,11 @@ end
 
 -- +1 goes to the run's latest session: the one going on now, when it's live. (My own part of it, when
 -- another officer has one too.)
-function Loot.Add(run, name, class)
+function Loot.Add(run, name, class, item)
     local parts = run.s[#run.s].parts
     local s = parts[#parts]
     for _, part in ipairs(parts) do if part.mine then s = part end end
-    local x = { k = Loot.NewId(), w = name, c = class, t = GetServerTime(), by = ns.Names.Me() }
+    local x = { k = Loot.NewId(), w = name, c = class, t = GetServerTime(), i = item, by = ns.Names.Me() }
     s.e[#s.e + 1] = x
     ns.Fire("SHARE", s, x)
     ns.Fire("LOOT")

@@ -34,7 +34,7 @@ end
 local function Play(ns, fn)
     local real = GetInstanceInfo
     local touch = {}
-    for _, c in ipairs(clients) do if c ~= ns then touch[c] = c.testDB; c.testDB = { sessions = {} } end end
+    for _, c in ipairs(clients) do if c ~= ns then touch[c] = c.testDB; c.testDB = { sessions = {}, drops = {} } end end
     fn()
     for _, c in ipairs(clients) do if c ~= ns then c.testDB = touch[c] end end
     GetInstanceInfo = real
@@ -157,8 +157,8 @@ FAKE.inside, FAKE.saved = nil, {}
 local digest = cat.Share.Digest()
 local now = GetServerTime()
 for _, t in ipairs({ "", "S", "S\tx\ty", "S\t1-1\tRaid\t5\t6\t0\t0", "S\t1-1\tA|cff\t" .. now .. "\t" .. now .. "\t0\t0", "P\t1-1\tA:1",
-    "E\t9-9\t1-1:Bob:1:1:x:0", "E", "P", "Z\t1", "E\t" .. cat.db.sessions[1].id .. "\t1-2:A|b C:1:" .. now .. "::0;bad:Bob B:1:" .. now .. "::0",
-    "E\t" .. cat.db.sessions[1].id .. "\t1-3:Bob B:1:99:x:0" }) do
+    "E\t9-9\t1-1:Bob:1:1:x:0", "E", "P", "Z\t1", "E\t" .. cat.db.sessions[1].id .. "\t1-2:A|b C:1:" .. now .. "::0:0;bad:Bob B:1:" .. now .. "::0:0",
+    "E\t" .. cat.db.sessions[1].id .. "\t1-3:Bob B:1:99:x:0:0" }) do
     cat.Share.Receive("YNMLoot1", t, "OFFICER", "Mean Person")
 end
 cat.Share.Receive("YNMLoot1", "S\t1-1\tRaid\t" .. now .. "\t" .. now .. "\t0\t0", "GUILD", "Mean Person")

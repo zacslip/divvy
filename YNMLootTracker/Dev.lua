@@ -1,7 +1,8 @@
 -- Test raids, for trying the addon alone. Only in a copy installed from source: the CurseForge build
 -- leaves this whole file out (.toc and .pkgmeta).
 --
--- Three buttons under the window put a made-up raid of 20 or 40 on it, in its second session of the week
+-- "Fake loot" gives someone in the test raid an epic, as if the game had said so.
+-- The other buttons under the window put a made-up raid of 20 or 40 on it, in its second session of the week
 -- with a changed line-up, two raids other officers ran this week, and past weeks. It has its own data, kept in memory
 -- only, so nothing clicked in a test raid touches the real counts.
 local ADDON, ns = ...
@@ -9,6 +10,9 @@ local ADDON, ns = ...
 local FIRST = { "Bluey", "Shazza", "Dazza", "Kylie", "Bazza", "Tilly", "Wazza", "Nikki", "Jacko", "Mel" }
 local LAST = { "Quokka", "Wombat", "Bilby", "Numbat", "Dingo" }
 local CLASSES = { "WARRIOR", "PRIEST", "MAGE", "ROGUE", "HUNTER", "SHAMAN", "DRUID", "WARLOCK", "PALADIN" }
+
+-- Epics that really dropped in Forever raids.
+local ITEMS = { 279032, 279033, 278549, 17064, 278611, 278658, 279034, 278513, 279041, 279028 }
 
 local Dev = {}
 ns.Dev = Dev
@@ -24,7 +28,7 @@ local function Make(raid, li, at, lt, from, to, step, other)
         local name, class = Person(i)
         s.p[name] = class
         if (i * step) % 5 < 2 then
-            s.e[#s.e + 1] = { k = ns.Loot.NewId(), w = name, c = class, t = at + math.floor((lt - at) * (i - from + 1) / (to - from + 2)) }
+            s.e[#s.e + 1] = { k = ns.Loot.NewId(), w = name, c = class, i = ITEMS[i % #ITEMS + 1], t = at + math.floor((lt - at) * (i - from + 1) / (to - from + 2)) }
         end
     end
     return s
@@ -54,22 +58,31 @@ function Dev.TestRaid(size)
         list[#list + 1] = Make("Onyxia's Lair", 200, Ago(0.85), Ago(0.8), 3, size, 2, true)
         list[#list + 1] = Make("Hyjal Summit", 100, Ago(0.7), Ago(0.6), 4, size + 3, 3)
         list[#list + 1] = Make("Hyjal Summit", 100, now - math.min(2 * hour, math.floor(open * 0.3)), now, 1, size, 4)
-        ns.testPeople, ns.testDB = people, { sessions = list }
+        ns.testPeople, ns.testDB = people, { sessions = list, drops = {} }
     end
     ns.Group.people = {}
     ns.Group.Scan()
 end
 
+function Dev.FakeLoot()
+    if not ns.testDB then Dev.TestRaid(20) end
+    local id = ITEMS[math.random(#ITEMS)]
+    local name = ns.Public((C_Item.GetItemInfo(id)), "string") or ("Item " .. id)
+    local p = ns.testPeople[math.random(#ns.testPeople)]
+    ns.Drops.Got(ns.Loot.Live(), p.name, "|cffa335ee|Hitem:" .. id .. "::::|h[" .. name .. "]|h|r")
+end
+
 function Dev.Build(frame)
     local UI = ns.UI
     local x = 0
-    local function Add(label, w, size)
-        local b = UI.Button(frame, label, w, 0, 0, function() Dev.TestRaid(size) end)
+    local function Add(label, w, onClick)
+        local b = UI.Button(frame, label, w, 0, 0, onClick)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", x, -2)
         x = x + w + 4
     end
-    Add("Test raid: 20", 110, 20)
-    Add("Test raid: 40", 110, 40)
-    Add("Test raid off", 110, nil)
+    Add("Test raid: 20", 110, function() Dev.TestRaid(20) end)
+    Add("Test raid: 40", 110, function() Dev.TestRaid(40) end)
+    Add("Fake loot", 110, Dev.FakeLoot)
+    Add("Test raid off", 110, function() Dev.TestRaid(nil) end)
 end

@@ -92,6 +92,7 @@ function methods.GetWidth() return 140 end
 -- be told to pass keys on, so / and Enter never reach chat while it's open (0.28.0, found in game).
 -- Here that's an error at once: a secure frame may only be parented and anchored to UIParent.
 local function IsSecure(f) return type(f) == "table" and f._template and f._template:find("Secure", 1, true) end
+function methods.SetParent(self, p) self._parent = p end
 function methods.SetPoint(self, ...)
     local rel = select(2, ...)
     if IsSecure(self) and type(rel) == "table" and rel ~= UIParent then
@@ -363,8 +364,10 @@ C_Spell = { GetSpellName = function(id) return FAKE.spells[id] end }
 C_Item = {
     GetItemInfoInstant = function(id)
         if id == 4238 or id == 4240 then return id, "Container", "Bag", "INVTYPE_BAG", 133000 + id, 1, 0 end
+        if id == 20725 then return id, "Trade Goods", "Enchanting", "", 133000 + id, 7, 12 end
         return id, "Armor", "Cloth", "INVTYPE_CHEST", 133000 + id, 4, 1
     end,
+    GetItemInfo = function(id) if FAKE.items and FAKE.items[id] then return FAKE.items[id], nil, 4 end end,
     GetItemIconByID = function(id) return 133000 + id end,
     GetItemQualityByID = function(id) return 2 end,
 }

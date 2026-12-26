@@ -91,8 +91,9 @@ end)
 
 local DEFAULTS = {
     schema = 1,
-    settings = { minimap = true, minimapAngle = 225 },
-    window = {},
+    settings = { minimap = true, minimapAngle = 225, dropWindow = true, dropRares = false },
+    window = {}, dropWindow = {},      -- where the two windows were dragged to
+    drops = {},                  -- loot waiting to be counted (Drops.lua)
     sessions = {},               -- oldest first
     errors = {},
 }
@@ -131,6 +132,7 @@ function ns.Slash(input)
         ns.Print(ns.db.settings.minimap and L.MINIMAP_ON or L.MINIMAP_OFF)
     elseif cmd == "center" then
         ns.UI.ResetPosition()
+        ns.DropsUI.ResetPosition()
         ns.Print(L.POSITION_RESET)
     elseif cmd == "errors" then
         if #ns.db.errors == 0 then ns.Print(L.NO_ERRORS) end

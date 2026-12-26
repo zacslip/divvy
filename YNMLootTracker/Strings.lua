@@ -10,6 +10,32 @@ L.TITLE = "Raid Loot Tracker"
 -- Tabs
 L.TAB_ROSTER = "Roster"
 L.TAB_LOOT = "Loot Tracker"
+L.TAB_DROPS = "New Loot"
+L.TAB_DROPS_N = "New Loot (%d)"
+L.TAB_SETTINGS = "Settings"
+
+-- Loot waiting to be counted
+L.DROPS_TITLE = "New loot"
+L.DROPS_HINT = "+1 counts it for that player. Click the name if it went to someone else."
+L.DROPS_EMPTY = "Nothing waiting. Epics your raid receives show here until you count or skip them."
+L.DROPS_MORE = "%d more in the New Loot tab"
+L.SKIP = "X"
+L.SKIP_TIP = "Don't count this one"
+L.SKIP_TIP_2 = "It leaves the list. Nobody's count changes."
+L.PICK = "Who got %s?"
+L.PICK_TIP = "Click if it went to someone else."
+L.CLOSE = "Close"
+L.CLOSE_TIP = "Shows again with the next loot. To stop it for good: Settings tab."
+L.ITEM_LOADING = "Item %d"
+
+-- Settings
+L.SET_WINDOW = "Show the loot window"
+L.SET_WINDOW_HINT = "A small window with the item and the player when someone in your raid receives an epic. Off: use the New Loot tab."
+L.SET_RARES = "Include rare (blue) items"
+L.SET_RARES_HINT = "Blue items wait to be counted too, not just epics."
+L.SET_MINIMAP = "Show the minimap button"
+L.SET_MINIMAP_HINT = "Without it, /ynmloot opens the window."
+L.SET_CENTER = "Move the windows back"
 
 -- Roster
 L.GROUP = "Group %d"
@@ -27,6 +53,8 @@ L.READING = "Reading the raid. If you're in a fight, names show when it ends."
 L.OTHER = "+%d"
 L.OTHER_TIP = "%s: %d from other raids this week"
 L.OTHER_TIP_2 = "Click to see which raids."
+L.PLAYER_TITLE = "%s: loot this week"
+L.PLAYER_TIP = "Click to see what they got this week."
 L.OTHER_TITLE = "%s: loot from other raids this week"
 
 -- Totals
@@ -69,6 +97,7 @@ L.COL_RAID = "Raid"
 L.COL_LOOT = "Loot"
 L.COL_TOP = "Most loot"
 L.COL_WHEN = "When"
+L.COL_ITEM = "Item"
 
 -- The box at the bottom right
 L.RESETS = "Weekly reset: %s"

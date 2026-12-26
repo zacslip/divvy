@@ -1,6 +1,6 @@
 -- The Loot Tracker tab: one list with four views.
 --   run     one raid's week: everyone here, or the benched players
---   player  what someone got in the week's other raids (from a +n)
+--   player  what someone got this week (from a click on their name), or in the other raids (from a +n)
 --   weeks   every past week's raids
 -- A past raid uses "run" too, read only and with everyone in one list.
 local ADDON, ns = ...
@@ -29,6 +29,8 @@ function Lists.ShowWeeks() Go({ view = "weeks" }) end
 function Lists.ShowRun(key) Go({ view = "run", key = key }) end
 function Lists.ShowElsewhere(run, name) Go({ view = "player", key = run.key, name = name }) end
 
+function Lists.ShowPlayer(run, name) Go({ view = "player", key = run.key, name = name, all = true }) end
+
 function Lists.Move(by)
     first = first + by
     UI.Refresh()
@@ -49,16 +51,26 @@ local function BuildRow(parent, i)
     r.icon = UI.ClassIcon(r, X.icon, -2, 16)
     r.name = UI.Text(r, "", "GameFontHighlight", X.name, -4, X.raid - X.name - 6)
     r.raid = UI.Text(r, "", "GameFontHighlight", X.raid, -4, X.came - X.raid - 6)
+    r.loot = UI.Item(r, X.raid, -2, 17, X.last - X.raid - 40)
+    r.open = CreateFrame("Button", nil, r)       -- over the name
+    r.open:SetPoint("TOPLEFT", X.name - 4, -1)
+    r.open:SetSize(X.raid - X.name, ROW - 2)
+    local hl = r.open:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 0.82, 0, 0.12)
+    r.open:SetScript("OnClick", function() ns.Safe(Lists.ShowPlayer, page.run, r.item.name) end)
+    UI.Tip(r.open, function() return r.item.name, L.PLAYER_TIP end)
     r.session = UI.Text(r, "", "GameFontHighlight", X.session, -4, 60, "CENTER")
     r.week = UI.Text(r, "", "GameFontNormal", X.week, -4, 44, "CENTER")
     r.other = UI.OtherLink(r, X.other, -2, 60, 17)
     r.came = UI.Text(r, "", "GameFontHighlightSmall", X.came, -5, 60, "CENTER")
-    r.last = UI.Text(r, "", "GameFontHighlightSmall", X.last, -5, X.btn - X.last - 6)
+    r.lastItem = UI.Item(r, X.last, -2, 17)
+    r.last = UI.Text(r, "", "GameFontHighlightSmall", X.last + 22, -5, X.btn - X.last - 28)
     r.minus = UI.Button(r, L.MINUS, 38, X.btn, -1, function() Loot.TakeBack(page.run, r.item.name) end, 19)
-    r.plus = UI.Button(r, L.PLUS, 38, X.btn + 42, -1, function() Loot.Add(page.run, r.item.name, r.item.class) end, 19)
+    r.plus = UI.Button(r, L.PLUS, 38, X.btn + 42, -1, function() ns.Drops.Plus(page.run, r.item.name, r.item.class) end, 19)
     r.view = UI.Button(r, L.VIEW, 80, X.btn, -1, function() Lists.ShowRun((r.item.run or r.item).key) end, 19)
     UI.Tip(r.minus, function() return string.format(L.MINUS_TIP, r.item.name) end)
-    UI.Tip(r.plus, function() return string.format(L.PLUS_TIP, r.item.name) end)
+    UI.Tip(r.plus, function() return UI.PlusTip(page.run, r.item.name) end)
     return r
 end
 
@@ -97,7 +109,7 @@ end
 
 local HEADS = {
     run = { name = L.COL_PLAYER, week = L.COL_WEEK, other = L.COL_OTHER_LONG, came = L.COL_CAME, last = L.COL_LAST },
-    player = { name = L.COL_RAID, last = L.COL_WHEN },
+    player = { name = L.COL_RAID, raid = L.COL_ITEM, last = L.COL_WHEN },
     weeks = { name = L.COL_WEEK, raid = L.COL_RAID, came = L.COL_LOOT, last = L.COL_TOP },
 }
 
@@ -112,6 +124,9 @@ local function Fill(r, item, current)
     r.session:SetText(v == "run" and current and UI.Count(item.session) or "")
     r.week:SetText(v == "run" and UI.Count(item.week) or "")
     r.other.Set(page.run, v == "run" and item or nil)
+    r.loot.Set(v == "player" and item.i or nil)
+    r.lastItem.Set(v == "run" and item.item or nil)
+    r.open:SetShown(v == "run" and page.run ~= nil)
     if v == "run" then
         r.name:SetText(UI.Name(item.name, item.class))
         r.came:SetText(string.format(L.CAME, item.came, item.of))
@@ -145,7 +160,7 @@ function Lists.Refresh(h, runs, now)
     if at.view == "weeks" then
         items, title, empty = Loot.Past(runs), L.PAST_WEEKS, L.HISTORY_EMPTY
     elseif at.view == "player" then
-        items, title, empty = Loot.Elsewhere(runs, run, at.name), string.format(L.OTHER_TITLE, at.name), ""
+        items, title, empty = Loot.Pieces(runs, run, at.name, at.all), string.format(at.all and L.PLAYER_TITLE or L.OTHER_TITLE, at.name), ""
     else
         local main, bench = Loot.Rows(runs, run, UI.Here(run, now))
         if current then
