@@ -43,6 +43,7 @@ check(Seen("Hyjal Summit") and Seen(string.format(L.NOW_SESSION, 1)) and #findAl
     "inside: the raid I'm in, and nobody has loot yet")
 Row("Bluey Heeler").plus:Click()
 check(Count("Bluey Heeler") == 1 and not Seen(L.JUST_PLUS), "with nothing unassigned, +1 counts straight away")
+check(Plain(Row("Bluey Heeler").n._text) == "1" and Plain(Row("Raider Sc").n._text) == "0", "and the number beside the name goes up")
 Row("Raider Sb").plus:Click()
 
 -- +1 with loot unassigned asks which item.
@@ -155,7 +156,7 @@ local function Head(text) return find(function(o) return o._kind == "Button" and
 assert(Head(L.COL_PLAYER)):Click()
 check(find(function(o) return o.row and o.cells and o:IsVisible() end).row.name == "Bluey Heeler", "a heading sorts by it")
 Head(L.COL_TOTAL):Click()
-check(Seen(L.ALL_TIME) and Plain(find(function(o) return o.row and o.all and o:IsVisible() end).all[5]._text) == "2", "with everyone's all-time total on the right")
+check(Seen(L.COL_EVER) and Plain(find(function(o) return o.row and o.all and o:IsVisible() end).ever._text) == "2", "with everyone's all-time total on the right")
 find(function(o) return o.row and o.cells and o:IsVisible() end).name:Click()
 check(Seen("Raider Sb") and Seen(string.format(L.PLAYER_SUM, 2, 2, 2) .. " " .. string.format(L.PLAYER_LAST, UI.Date(GetServerTime()))),
     "a click on a player: everything they've had")
@@ -266,8 +267,8 @@ do
         Tick(1)
         Click(L.TAB_RAID)
         local list = findAll(function(o) return o.who and o.rank and o:IsVisible() end)
-        check(#list == 2 and list[1].who == "Aa Aa" and Plain(list[1].here._text) == "1" and Plain(list[1].week._text) == "3" and list[2].who == "Bb Bb",
-            "loot totals: who's had loot this week, most first, for the raid showing and the week")
+        check(#list == 2 and list[1].who == "Aa Aa" and Plain(list[1].here._text) == "1" and Plain(list[1].week._text) == "3" and Plain(list[1].ever._text) == "8" and list[2].who == "Bb Bb",
+            "loot totals: who's had loot this week, most first, for the raid showing, the week and all time")
         list[2]:Click()
         check(Seen("Bb Bb") and Has("2 this week, 2 in the last 4 weeks") == nil and Has("7 all time"), "a click there shows everything they've had")
         Click(L.TAB_HISTORY)
@@ -275,9 +276,9 @@ do
             local r = find(function(o) return o.row and o.all and o.row.name == name and o:IsVisible() end)
             local out = {}
             for i, x in ipairs(r.all) do out[i] = Plain(x._text) end
-            return table.concat(out, " ")
+            return table.concat(out, " ") .. "= " .. Plain(r.ever._text)
         end
-        check(All("Aa Aa") == "2 5 1  8" and All("Bb Bb") == "0 2 5  7" and All("Cc Cc") == "0 0 0  0", "all time: a total for each raid, then all of it")
+        check(All("Aa Aa") == "2 5 1  = 8" and All("Bb Bb") == "0 2 5  = 7" and All("Cc Cc") == "0 0 0  = 0", "all time: a number beside each raid's items, then the total")
         find(function(o) return o.key == "all" and o:IsVisible() end):Click()
         check(find(function(o) return o.row and o.all and o:IsVisible() end).row.name == "Aa Aa", "they sort too")
     else

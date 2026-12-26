@@ -105,15 +105,16 @@ local function BuildRow(parent, w, left)
     r.icon = UI.ClassIcon(r, 8, -1, 18)
     r.name = CreateFrame("Button", nil, r)
     r.name:SetPoint("TOPLEFT", 28, 0)
-    r.name:SetSize(134, 19)
-    r.name.text = UI.Text(r.name, "", "GameFontHighlight", 2, -3, 132)
+    r.name:SetSize(128, 19)
+    r.name.text = UI.Text(r.name, "", "GameFontHighlight", 2, -3, 126)
     local hl = r.name:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     hl:SetColorTexture(1, 0.82, 0, 0.12)
     r.name:SetScript("OnClick", function() ns.Safe(ns.HistoryUI.ShowPlayer, r.person.name) end)
     UI.Tip(r.name, function() return r.person.name, L.PLAYER_TIP end)
-    r.none = UI.Text(r, "", "GameFontHighlightSmall", 168, -4)
-    r.loot = UI.PieceRow(r, 168, -1, 4)
+    r.n = UI.Text(r, "", "GameFontNormal", 156, -3, 20, "CENTER")      -- how many count
+    r.none = UI.Text(r, "", "GameFontHighlightSmall", 180, -4)
+    r.loot = UI.PieceRow(r, 180, -1, 4)
     r.other = CreateFrame("Button", nil, r)
     r.other:SetPoint("TOPLEFT", 262, -1)
     r.other:SetSize(62, 17)
@@ -151,6 +152,7 @@ local function Fill(r, p, runs, run, mode)
     UI.SetClassIcon(r.icon, p.class ~= "" and p.class or nil)
     r.name.text:SetText(UI.Name(p.name, p.class, p.online))
     r.loot.Set(items, mode.icon, nil, nil, mode.y)
+    r.n:SetText(run and UI.Count(n) or "")
     r.none:SetText(#items == 0 and run and UI.GREEN .. L.NO_LOOT_YET .. "|r" or "")
     r.otherN, r.raids = Loot.Other(runs, run, p.name)
     r.other:SetShown(r.otherN > 0)
@@ -160,7 +162,7 @@ local function Fill(r, p, runs, run, mode)
 end
 
 ---------------------------------------------------------------------------------------------------
--- The loot totals: everyone who's had loot this week, most first, with how much of it is from the raid showing.
+-- The loot totals: everyone who's had loot this week, most first: from the raid showing, the week, and all time.
 
 local TOTAL_ROW, TOTAL_ROWS, TOTAL_TOP = 16, 38, 50
 local totalFirst = 1
@@ -170,8 +172,9 @@ local function Totals()
     UI.BoxTitle(t, L.TOTALS, TOTALS_W)
     UI.Text(t, "#", "GameFontDisableSmall", 8, -32, 20, "RIGHT")
     UI.Text(t, L.COL_PLAYER, "GameFontDisableSmall", 36, -32)
-    UI.Text(t, L.COL_RAID, "GameFontDisableSmall", TOTALS_W - 92, -32, 40, "CENTER")
-    UI.Text(t, L.COL_WEEK, "GameFontDisableSmall", TOTALS_W - 50, -32, 40, "CENTER")
+    UI.Text(t, L.COL_RAID, "GameFontDisableSmall", TOTALS_W - 126, -32, 40, "CENTER")
+    UI.Text(t, L.COL_WEEK, "GameFontDisableSmall", TOTALS_W - 86, -32, 40, "CENTER")
+    UI.Text(t, L.COL_ALL, "GameFontDisableSmall", TOTALS_W - 46, -32, 40, "CENTER")
     t.empty = UI.Text(t, L.TOTALS_EMPTY, "GameFontDisable", 16, -90, TOTALS_W - 32, "CENTER")
     t.empty:SetWordWrap(true)
     t.shown = UI.Text(t, "", "GameFontDisableSmall", 10, 0, TOTALS_W - 20, "CENTER")
@@ -185,9 +188,10 @@ local function Totals()
         hl:SetAllPoints()
         hl:SetColorTexture(1, 0.82, 0, 0.12)
         r.rank = UI.Text(r, "", "GameFontDisableSmall", 4, -3, 20, "RIGHT")
-        r.name = UI.Text(r, "", "GameFontHighlightSmall", 32, -3, TOTALS_W - 128)
-        r.here = UI.Text(r, "", "GameFontHighlightSmall", TOTALS_W - 96, -3, 40, "CENTER")
-        r.week = UI.Text(r, "", "GameFontNormalSmall", TOTALS_W - 54, -3, 40, "CENTER")
+        r.name = UI.Text(r, "", "GameFontHighlightSmall", 32, -3, TOTALS_W - 162)
+        r.here = UI.Text(r, "", "GameFontHighlightSmall", TOTALS_W - 130, -3, 40, "CENTER")
+        r.week = UI.Text(r, "", "GameFontHighlightSmall", TOTALS_W - 90, -3, 40, "CENTER")
+        r.ever = UI.Text(r, "", "GameFontNormalSmall", TOTALS_W - 50, -3, 40, "CENTER")
         r:SetScript("OnClick", function() ns.Safe(ns.HistoryUI.ShowPlayer, r.who) end)
         UI.Tip(r, function() return r.who, L.PLAYER_TIP end)
         t.rows[i] = r
@@ -199,6 +203,7 @@ end
 
 local function FillTotals(runs, run, h)
     local t, had = page.totals, {}
+    local _, all = Loot.AllTime()
     for _, r in ipairs(Loot.Table(runs).rows) do
         if r.total > 0 then
             r.here = select(2, Loot.Of(run, r.name))
@@ -225,6 +230,7 @@ local function FillTotals(runs, run, h)
             r.name:SetText(UI.Name(p.name, p.class))
             r.here:SetText(UI.Count(p.here))
             r.week:SetText(p.total)
+            r.ever:SetText(all[p.name].total)
         end
     end
     t.shown:SetText(more and string.format(L.DROPS_MORE, totalFirst, totalFirst + fits - 1, #had) or "")

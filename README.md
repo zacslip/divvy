@@ -17,8 +17,8 @@ Open it with `/gswag` or the minimap button.
 - **Loot totals**: everyone who has had loot this week, most first.
 - **Benched**: people who were in this raid earlier this week but aren't here now.
 - **Click an item** to move it to someone else, mark it offspec (shown, not counted) or remove it.
-- **History**: everyone from your raids, a week at a time, with a column per raid,
-  and all-time totals for each raid and overall on the right. Click a name
+- **History**: everyone from your raids, a week at a time, with a column per raid:
+  the items from that week and how many they've had from that raid all time, then the all-time total. Click a name
   for everything that player has had. A new week starts by itself at the game's weekly reset.
 
 It shows your own raids only, and everything is saved on your own PC: nothing is sent to or received from
