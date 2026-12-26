@@ -1,12 +1,12 @@
-# BigWigs packager (https://github.com/BigWigsMods/packager). The addon lives in YNMLootTracker/ inside
+# BigWigs packager (https://github.com/BigWigsMods/packager). The addon lives in GSwag/ inside
 # the repo; the zip holds just that folder, without the test raids (Dev.lua).
-package-as: YNMLootTracker
+package-as: GSwag
 
 move-folders:
-  YNMLootTracker/YNMLootTracker: YNMLootTracker
+  GSwag/GSwag: GSwag
 
 ignore:
-  - YNMLootTracker/Dev.lua
+  - GSwag/Dev.lua
   - tests
   - tools
   - README.md

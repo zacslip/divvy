@@ -142,7 +142,7 @@ local function Place()
 end
 
 local function BuildWindow()
-    window = CreateFrame("Frame", "YNMLootTrackerDrops", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    window = CreateFrame("Frame", "GSwagDrops", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     window:SetSize(WINDOW_W, 100)
     window:SetFrameStrata("HIGH")
     window:SetClampedToScreen(true)

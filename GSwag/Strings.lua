@@ -4,8 +4,8 @@ local ADDON, ns = ...
 local L = {}
 ns.L = L
 
-L.ADDON = "YNM Loot Tracker"
-L.TITLE = "Raid Loot Tracker"
+L.ADDON = "G-Swag"
+L.TITLE = "G-Swag"
 
 -- Tabs
 L.TAB_ROSTER = "Roster"
@@ -34,7 +34,7 @@ L.SET_WINDOW_HINT = "A small window with the item and the player when someone in
 L.SET_RARES = "Include rare (blue) items"
 L.SET_RARES_HINT = "Blue items wait to be counted too, not just epics."
 L.SET_MINIMAP = "Show the minimap button"
-L.SET_MINIMAP_HINT = "Without it, /ynmloot opens the window."
+L.SET_MINIMAP_HINT = "Without it, /gswag opens the window."
 L.SET_CENTER = "Move the windows back"
 
 -- Roster
@@ -114,7 +114,7 @@ L.SHARE_TEST = "Test raid: nothing is shared"
 -- Minimap button and commands
 L.MINIMAP_TIP = "Click to open. Drag to move."
 L.MINIMAP_ON = "Minimap button shown."
-L.MINIMAP_OFF = "Minimap button hidden. /ynmloot minimap brings it back."
+L.MINIMAP_OFF = "Minimap button hidden. /gswag minimap brings it back."
 L.POSITION_RESET = "Window back in the middle of the screen."
 L.NO_ERRORS = "No errors saved."
-L.HELP = "/ynmloot opens the window. /ynmloot minimap shows or hides the minimap button, /ynmloot center puts the window back in the middle, /ynmloot errors lists saved errors."
+L.HELP = "/gswag opens the window. /gswag minimap shows or hides the minimap button, /gswag center puts the window back in the middle, /gswag errors lists saved errors."

@@ -16,7 +16,7 @@ local Public, Loot, Names, L = ns.Public, ns.Loot, ns.Names, ns.L
 local Share = {}
 ns.Share = Share
 
-Share.PREFIX = "YNMLoot1"        -- the 1 is the message format: a new format gets a new prefix
+Share.PREFIX = "GSwag1"        -- the 1 is the message format: a new format gets a new prefix
 local CHANNEL, MAX = "OFFICER", 250
 -- The order never changes: a class travels as its place in this list.
 local CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }

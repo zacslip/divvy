@@ -1,4 +1,4 @@
--- Minimap button: click to open, drag around the minimap's edge. /ynmloot minimap hides it.
+-- Minimap button: click to open, drag around the minimap's edge. /gswag minimap hides it.
 local ADDON, ns = ...
 local L = ns.L
 local UI = ns.UI
@@ -13,7 +13,7 @@ local function Place()
 end
 
 local function Build()
-    local b = CreateFrame("Button", "YNMLootTrackerMinimapButton", Minimap)
+    local b = CreateFrame("Button", "GSwagMinimapButton", Minimap)
     b:SetSize(31, 31)
     b:SetFrameStrata("MEDIUM")
     b:SetFrameLevel(8)

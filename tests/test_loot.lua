@@ -1,6 +1,6 @@
 -- Weeks, sessions and runs, as a raid leader's real week would make them.
-YNMLootTrackerDB = nil
-local ns = LoadAddon("YNMLootTracker", "YNMLootTracker")
+GSwagDB = nil
+local ns = LoadAddon("GSwag", "GSwag")
 FireEvent("PLAYER_ENTERING_WORLD")
 Tick(1)
 local Loot, Group = ns.Loot, ns.Group
@@ -155,11 +155,11 @@ Tick(120)
 check(Loot.Week() == wk, "a hidden reset time: the last one read is used")
 
 -- Saved data survives a reload; old weeks are dropped in the end.
-YNMLootTrackerDB.sessions[1].id, YNMLootTrackerDB.sessions[1].mine, YNMLootTrackerDB.sessions[1].e[1].k = nil, nil, nil
-local ns2 = LoadAddon("YNMLootTracker", "YNMLootTracker")
+GSwagDB.sessions[1].id, GSwagDB.sessions[1].mine, GSwagDB.sessions[1].e[1].k = nil, nil, nil
+local ns2 = LoadAddon("GSwag", "GSwag")
 check(#ns2.Loot.Past(ns2.Loot.Runs()) == 1, "still there after a reload")
-check(YNMLootTrackerDB.sessions[1].id and YNMLootTrackerDB.sessions[1].mine and YNMLootTrackerDB.sessions[1].e[1].k, "the first test build's sessions get IDs")
-YNMLootTrackerDB.sessions[1].at, YNMLootTrackerDB.sessions[1].lt = 1000, 2000
+check(GSwagDB.sessions[1].id and GSwagDB.sessions[1].mine and GSwagDB.sessions[1].e[1].k, "the first test build's sessions get IDs")
+GSwagDB.sessions[1].at, GSwagDB.sessions[1].lt = 1000, 2000
 Enter("Barrow Deeps", 600)
-check(YNMLootTrackerDB.sessions[1].at ~= 1000, "sessions older than two years go")
+check(GSwagDB.sessions[1].at ~= 1000, "sessions older than two years go")
 check(#ERRORS == 0, "no errors (" .. (ERRORS[1] or "none") .. ")")

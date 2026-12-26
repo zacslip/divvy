@@ -1,6 +1,6 @@
 -- Reading the raid: names, groups, and what happens when the game hides names in a fight.
-YNMLootTrackerDB = nil
-local ns = LoadAddon("YNMLootTracker", "YNMLootTracker")
+GSwagDB = nil
+local ns = LoadAddon("GSwag", "GSwag")
 local Group, Names = ns.Group, ns.Names
 
 local function Has(name)

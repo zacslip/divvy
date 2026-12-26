@@ -43,6 +43,6 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: YNMLootTracker-zip
+          name: GSwag-zip
           path: .release/*.zip
           include-hidden-files: true      # .release starts with a dot

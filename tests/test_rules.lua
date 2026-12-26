@@ -26,9 +26,9 @@ local FORBIDDEN = {
 local ESCAPES = { a = true, b = true, f = true, n = true, r = true, t = true, v = true,
     ["\\"] = true, ['"'] = true, ["'"] = true, ["\n"] = true }
 
-local files = LIST_LUA("YNMLootTracker")
+local files = LIST_LUA("GSwag")
 check(#files >= 9, #files .. " source files checked")
-local toc, strings = read("YNMLootTracker/YNMLootTracker.toc"), read("YNMLootTracker/Strings.lua")
+local toc, strings = read("GSwag/GSwag.toc"), read("GSwag/Strings.lua")
 local bad = {}
 for _, f in ipairs(files) do
     local s = read(f)
@@ -51,7 +51,7 @@ for _, f in ipairs(files) do
         if not ESCAPES[c] and not c:match("%d") then bad[#bad + 1] = f .. " has a broken backslash before " .. c end
         i = a + 2
     end
-    local name = f:gsub("^YNMLootTracker/", ""):gsub("/", "\\")
+    local name = f:gsub("^GSwag/", ""):gsub("/", "\\")
     if not toc:find("\n" .. name .. "\n", 1, true) then bad[#bad + 1] = name .. " isn't in the .toc" end
     if not f:find("Strings.lua", 1, true) then
         for k in code:gmatch("L%.([%u][%w_]+)") do
@@ -59,7 +59,7 @@ for _, f in ipairs(files) do
         end
     end
 end
-local share = read("YNMLootTracker/Share.lua")
+local share = read("GSwag/Share.lua")
 check(share:find('local CHANNEL, MAX = "OFFICER"', 1, true) and not share:find("GUILD\"", 1, true) and not share:find("WHISPER", 1, true),
     "messages only go to the officer channel")
 for _, b in ipairs(bad) do check(false, b) end
@@ -69,11 +69,11 @@ local version = toc:match("## Version: (%d+%.%d+%.%d+)")
 check(version ~= nil and read("CHANGELOG.md"):find("\n## " .. version, 1, true) ~= nil, "the version has a changelog entry")
 
 -- The CurseForge build: no test raids, and the window still works.
-check(read(".pkgmeta"):find("YNMLootTracker/Dev.lua", 1, true) ~= nil, ".pkgmeta leaves Dev.lua out")
+check(read(".pkgmeta"):find("GSwag/Dev.lua", 1, true) ~= nil, ".pkgmeta leaves Dev.lua out")
 PACKAGED = true
-local ns = LoadAddon("YNMLootTracker", "YNMLootTracker")
+local ns = LoadAddon("GSwag", "GSwag")
 FireEvent("PLAYER_ENTERING_WORLD")
-SlashCmdList.YNMLOOTTRACKER("")
+SlashCmdList.GSWAG("")
 Tick(2)
 check(ns.Dev == nil and not find(function(o) return o._text == "Test raid: 20" end), "players get no test raid buttons")
-check(YNMLootTrackerFrame:IsShown() and #ERRORS == 0, "the players' build opens without errors (" .. (ERRORS[1] or "none") .. ")")
+check(GSwagFrame:IsShown() and #ERRORS == 0, "the players' build opens without errors (" .. (ERRORS[1] or "none") .. ")")

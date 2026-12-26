@@ -1,11 +1,11 @@
 """Draws the window's title plate and crest ring. Original artwork, no game art (the Horde / Alliance sign
 inside the ring is the game's own, shown by the game). Run: python tools/art/make_header.py  (needs Pillow)
-Writes YNMLootTracker/Media/title.tga (512x64) and ring.tga (128x128)."""
+Writes GSwag/Media/title.tga (512x64) and ring.tga (128x128)."""
 import os
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "YNMLootTracker", "Media")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "GSwag", "Media")
 K = 4                                     # drawn 4x, then scaled down for smooth edges
 
 

@@ -1,4 +1,4 @@
-# Contributing to YNM Loot Tracker
+# Contributing to G-Swag
 
 You need Python 3.10+ and git. The tests run the addon in a fake WoW, so the game isn't needed for them.
 
@@ -17,7 +17,7 @@ The CurseForge build leaves them out (`Dev.lua`).
 | File | What it does |
 |---|---|
 | `Strings.lua` | Every piece of text the player reads. |
-| `Core.lua` | Saved data, events, the error catcher, `/ynmloot`. |
+| `Core.lua` | Saved data, events, the error catcher, `/gswag`. |
 | `Names.lua` | One name per player ("First Surname"), however the game writes it. |
 | `Loot.lua` | The count: weeks, sessions, each raid's run, +1 and -1. |
 | `Group.lua` | Who's in the raid and in which group. |

@@ -1,8 +1,8 @@
-# YNM Loot Tracker
+# G-Swag
 
-See at a glance who's had loot this week and who hasn't. Made for raid leaders and officers on **WoW Forever**, by the maker of Yeah Nah Mate (you don't need Yeah Nah Mate to use it).
+See at a glance who's had loot this week and who hasn't. Made for raid leaders and officers on **WoW Forever**.
 
-Open it with **/ynmloot** or the minimap button.
+Open it with **/gswag** or the minimap button.
 
 **Roster**
 - Everyone in your raid, by group, straight from the game's own raid screen. Works for 20 and 40 players.
@@ -34,4 +34,4 @@ Open it with **/ynmloot** or the minimap button.
 
 The totals are saved on your own PC.
 
-Most of the code was written with Claude (Anthropic's AI); it's designed, tested and run by zacslip for a real guild. The code is open: [GitHub](https://github.com/zacslip/ynm-loot-tracker).
+Most of the code was written with Claude (Anthropic's AI); it's designed, tested and run by zacslip for a real guild. The code is open: [GitHub](https://github.com/zacslip/g-swag).

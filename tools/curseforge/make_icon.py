@@ -1,6 +1,6 @@
 """Draws the addon's icon: a loot bag with a gold +1. Original artwork, no game art.
 Run: python tools/curseforge/make_icon.py   (needs Pillow)
-Writes icon.png (400, the CurseForge project icon) and YNMLootTracker/Media/icon.tga (64, in game)."""
+Writes icon.png (400, the CurseForge project icon) and GSwag/Media/icon.tga (64, in game)."""
 import os
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -41,7 +41,7 @@ d.polygon([(945, 940), (1010, 875), (1010, 940)], fill=GOLD)
 
 d.rectangle([0, 0, S - 1, S - 1], outline=(196, 148, 58, 255), width=60)
 img.resize((400, 400), Image.LANCZOS).save(os.path.join(HERE, "icon.png"))
-media = os.path.join(HERE, "..", "..", "YNMLootTracker", "Media")
+media = os.path.join(HERE, "..", "..", "GSwag", "Media")
 os.makedirs(media, exist_ok=True)
 img.resize((64, 64), Image.LANCZOS).save(os.path.join(media, "icon.tga"))
 print("wrote icon.png and Media/icon.tga")

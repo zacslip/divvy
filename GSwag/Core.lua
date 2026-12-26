@@ -111,16 +111,16 @@ end
 
 ns.OnEvent("ADDON_LOADED", function(name)
     if name ~= ADDON then return end
-    if type(YNMLootTrackerDB) ~= "table" then YNMLootTrackerDB = {} end
-    Fill(YNMLootTrackerDB, DEFAULTS)
-    ns.db = YNMLootTrackerDB
+    if type(GSwagDB) ~= "table" then GSwagDB = {} end
+    Fill(GSwagDB, DEFAULTS)
+    ns.db = GSwagDB
     for _, e in ipairs(pending) do table.insert(ns.db.errors, e) end
     wipe(pending)
     ns.Fire("LOADED")
 end)
 
 ---------------------------------------------------------------------------------------------------
--- /ynmloot
+-- /gswag
 
 function ns.Slash(input)
     local cmd = strtrim(strlower(input or ""))
@@ -142,6 +142,6 @@ function ns.Slash(input)
     end
 end
 
-SLASH_YNMLOOTTRACKER1 = "/ynmloot"
-SlashCmdList.YNMLOOTTRACKER = function(input) ns.Safe(ns.Slash, input) end
-function YNMLootTracker_OnAddonCompartmentClick() ns.Safe(ns.UI.Toggle) end
+SLASH_GSWAG1 = "/gswag"
+SlashCmdList.GSWAG = function(input) ns.Safe(ns.Slash, input) end
+function GSwag_OnAddonCompartmentClick() ns.Safe(ns.UI.Toggle) end

@@ -5,7 +5,7 @@ local L = ns.L
 local UI = {}
 ns.UI = UI
 
-UI.ICON = "Interface\\AddOns\\YNMLootTracker\\Media\\icon"
+UI.ICON = "Interface\\AddOns\\GSwag\\Media\\icon"
 
 -- Blizzard's frame template closes through its panel system, which is blocked in combat and taints
 -- Blizzard's UI. Our X just hides our own window.

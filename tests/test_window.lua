@@ -1,6 +1,6 @@
 -- The window, clicked through as a raid leader would.
-YNMLootTrackerDB = nil
-local ns = LoadAddon("YNMLootTracker", "YNMLootTracker")
+GSwagDB = nil
+local ns = LoadAddon("GSwag", "GSwag")
 FireEvent("PLAYER_ENTERING_WORLD")
 Tick(1)
 local L, Loot = ns.L, ns.Loot
@@ -33,8 +33,8 @@ local function Count(name, run)
 end
 local function Group(rows) SetRaid(rows); FireEvent("GROUP_ROSTER_UPDATE"); Tick(1) end
 
-SlashCmdList.YNMLOOTTRACKER("")
-check(YNMLootTrackerFrame:IsShown() and Seen(L.NOT_IN_RAID) and Seen(L.NO_RUN), "opens, and says you're not in a raid")
+SlashCmdList.GSWAG("")
+check(GSwagFrame:IsShown() and Seen(L.NOT_IN_RAID) and Seen(L.NO_RUN), "opens, and says you're not in a raid")
 check(Seen(L.TITLE) and find(function(o) return o._atlas == "ui-character-info-honor-icon-horde-c60" end), "the title and the Horde sign")
 Click(L.TAB_LOOT)
 check(Seen(L.LIST_EMPTY), "the empty Loot Tracker tab says why")
@@ -47,7 +47,7 @@ Group(rows)
 check(Seen("Group 4") and not Seen("Group 5"), "a 20-player raid: four groups")
 check(#findAll(function(o) return o._text == L.PLUS and o:IsVisible() end) == 20, "a +1 beside all 20")
 check(not RowButton("Bluey Heeler", L.PLUS)._enabled, "in town +1 is off: there's no raid to count it for")
-local small = YNMLootTrackerFrame._h
+local small = GSwagFrame._h
 
 FAKE.inside = { "Hyjal Summit", 534 }
 FireEvent("PLAYER_ENTERING_WORLD")
@@ -135,7 +135,7 @@ Group(rows)
 FAKE.inside = { "Onyxia's Lair", 249 }
 FireEvent("PLAYER_ENTERING_WORLD")
 Tick(3)
-check(Seen("Group 8") and YNMLootTrackerFrame._h > small, "a 40-player raid: eight groups")
+check(Seen("Group 8") and GSwagFrame._h > small, "a 40-player raid: eight groups")
 check(Has("more: see Loot Tracker"), "the side list says how many don't fit")
 
 -- Opening, clicking and closing in a fight.
@@ -143,11 +143,11 @@ FAKE.combat, FAKE.hideNames = true, true
 FireEvent("PLAYER_REGEN_DISABLED")
 RowButton("Bluey Heeler", L.PLUS):Click()
 check(Count("Bluey Heeler") == 1, "+1 works in a fight")
-YNMLootTrackerFrame._scripts.OnKeyDown(YNMLootTrackerFrame, "W")
-check(YNMLootTrackerFrame:IsShown() and YNMLootTrackerFrame._propagate == true, "keys still reach the game")
-YNMLootTrackerFrame._scripts.OnKeyDown(YNMLootTrackerFrame, "ESCAPE")
-check(not YNMLootTrackerFrame:IsShown(), "Escape closes it")
-SlashCmdList.YNMLOOTTRACKER("")
+GSwagFrame._scripts.OnKeyDown(GSwagFrame, "W")
+check(GSwagFrame:IsShown() and GSwagFrame._propagate == true, "keys still reach the game")
+GSwagFrame._scripts.OnKeyDown(GSwagFrame, "ESCAPE")
+check(not GSwagFrame:IsShown(), "Escape closes it")
+SlashCmdList.GSWAG("")
 check(RowButton("Bluey Heeler", L.PLUS) ~= nil, "opened again in the fight: the raid's still there")
 for _, fn in ipairs({ "GetInstanceInfo", "GetNumSavedInstances", "GetSavedInstanceInfo", "UnitFactionGroup" }) do
     local real = _G[fn]
@@ -158,15 +158,15 @@ for _, fn in ipairs({ "GetInstanceInfo", "GetNumSavedInstances", "GetSavedInstan
     check(#ERRORS == 0, fn .. " hidden: no error (" .. (ERRORS[1] or "none") .. ")")
 end
 FAKE.combat, FAKE.hideNames = false, false
-YNMLootTrackerFrame._scripts.OnKeyDown(YNMLootTrackerFrame, "ESCAPE")
+GSwagFrame._scripts.OnKeyDown(GSwagFrame, "ESCAPE")
 Tick(0.2)
-check(YNMLootTrackerFrame._propagate == true, "after Escape, keys pass through again")
-SlashCmdList.YNMLOOTTRACKER("")
-YNMLootTrackerFrame.CloseButton:Click()
-check(not YNMLootTrackerFrame:IsShown() and PanelManagerCalls == 0, "the X closes it without Blizzard's panel code")
+check(GSwagFrame._propagate == true, "after Escape, keys pass through again")
+SlashCmdList.GSWAG("")
+GSwagFrame.CloseButton:Click()
+check(not GSwagFrame:IsShown() and PanelManagerCalls == 0, "the X closes it without Blizzard's panel code")
 
 -- The test raid never touches the real counts.
-SlashCmdList.YNMLOOTTRACKER("")
+SlashCmdList.GSWAG("")
 local real = ns.db.sessions
 local before, n = Count("Bluey Heeler"), #real
 Click("Test raid: 20")
@@ -177,11 +177,11 @@ FireEvent("ENCOUNTER_START")
 Click("Test raid off")
 check(ns.testDB == nil and #real == n and Count("Bluey Heeler") == before, "stays out of the real counts")
 
-SlashCmdList.YNMLOOTTRACKER("minimap")
-check(not YNMLootTrackerMinimapButton:IsShown(), "/ynmloot minimap hides the button")
-SlashCmdList.YNMLOOTTRACKER("minimap")
-check(YNMLootTrackerMinimapButton:IsShown(), "and shows it")
-for _, cmd in ipairs({ "center", "errors", "what" }) do SlashCmdList.YNMLOOTTRACKER(cmd) end
+SlashCmdList.GSWAG("minimap")
+check(not GSwagMinimapButton:IsShown(), "/gswag minimap hides the button")
+SlashCmdList.GSWAG("minimap")
+check(GSwagMinimapButton:IsShown(), "and shows it")
+for _, cmd in ipairs({ "center", "errors", "what" }) do SlashCmdList.GSWAG(cmd) end
 for _, m in ipairs(SENT) do if m.channel ~= "OFFICER" then check(false, "sent on " .. m.channel) end end
 check(#WHISPERS == 0, "nothing goes to chat, and messages only to officers")
 check(Seen(L.SHARE_WAIT), "the window doesn't claim sharing works before a message came through")

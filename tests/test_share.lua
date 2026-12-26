@@ -3,10 +3,10 @@ local HOUR = 3600
 local clients, wire = {}, 0
 -- A client whose messages reach every other one that's online.
 local function Client(name)
-    YNMLootTrackerDB = nil
+    GSwagDB = nil
     local keep = {}
     for _, c in ipairs(clients) do keep[c] = c.db end
-    local ns = LoadAddon("YNMLootTracker", "YNMLootTracker")
+    local ns = LoadAddon("GSwag", "GSwag")
     for c, db in pairs(keep) do c.db = db end          -- (loading fires for all of them here)
     ns.who, ns.online = name, true
     ns.Share.Raw = function(text)
@@ -14,7 +14,7 @@ local function Client(name)
         if not ns.online then return 10 end
         wire = wire + 1
         for _, c in ipairs(clients) do
-            if c.online then c.Share.Receive("YNMLoot1", text, "OFFICER", name .. "-SERVER1Realm1PvE") end
+            if c.online then c.Share.Receive("GSwag1", text, "OFFICER", name .. "-SERVER1Realm1PvE") end
         end
         return 0
     end
@@ -159,10 +159,10 @@ local now = GetServerTime()
 for _, t in ipairs({ "", "S", "S\tx\ty", "S\t1-1\tRaid\t5\t6\t0\t0", "S\t1-1\tA|cff\t" .. now .. "\t" .. now .. "\t0\t0", "P\t1-1\tA:1",
     "E\t9-9\t1-1:Bob:1:1:x:0", "E", "P", "Z\t1", "E\t" .. cat.db.sessions[1].id .. "\t1-2:A|b C:1:" .. now .. "::0:0;bad:Bob B:1:" .. now .. "::0:0",
     "E\t" .. cat.db.sessions[1].id .. "\t1-3:Bob B:1:99:x:0:0" }) do
-    cat.Share.Receive("YNMLoot1", t, "OFFICER", "Mean Person")
+    cat.Share.Receive("GSwag1", t, "OFFICER", "Mean Person")
 end
-cat.Share.Receive("YNMLoot1", "S\t1-1\tRaid\t" .. now .. "\t" .. now .. "\t0\t0", "GUILD", "Mean Person")
-cat.Share.Receive("YNMLoot1", Secret(), "OFFICER", Secret())
+cat.Share.Receive("GSwag1", "S\t1-1\tRaid\t" .. now .. "\t" .. now .. "\t0\t0", "GUILD", "Mean Person")
+cat.Share.Receive("GSwag1", Secret(), "OFFICER", Secret())
 check(cat.Share.Digest() == digest and #ERRORS == 0, "junk and other channels change nothing (" .. (ERRORS[1] or "no errors") .. ")")
 
 local many = {}
