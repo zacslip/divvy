@@ -11,11 +11,12 @@ ns.Group = Group
 -- { name, class, group = 1-8, online, role, there = in the raid I'm inside (nil: can't tell),
 --   unsure = true while the rest of their name may still be loading }, by group
 Group.people = {}
+Group.inside = nil               -- the raid I was inside when the list was read
 Group.unread = false             -- true while nobody could be read yet
 Group.raid = false               -- a raid group (not a party)
 
 local RETRY, RETRY_MAX = 3, 10   -- seconds between tries while names are still loading, and how many
-local SETTLE = 30                -- how long a name may be only part of it before it's taken as it is
+local SETTLE = 25                -- how long a name may be only part of it before it's taken as it is
 
 local function Class(unit, file)
     file = Public(file, "string")
@@ -49,21 +50,23 @@ local function There(unit, name, zone, online, mine)
     for _, p in ipairs(Group.people) do if p.name == name then return p.there end end
 end
 
-local since = {}                 -- when a name was first seen with part of it missing
-local function Unsure(name, partial)
-    if not partial then since[name] = nil return nil end
-    since[name] = since[name] or GetTime()
-    return GetTime() - since[name] < SETTLE or nil
+-- When a first name was first seen without the rest, and which of them the read going on has seen.
+local since, seen = {}, {}
+local function Loading(first)
+    since[first], seen[first] = since[first] or GetTime(), true
+    return GetTime() - since[first] < SETTLE
 end
 
 -- One member, or nil when their name can't be read. The second result: only a first name was found.
 local function Member(unit, group, rosterName, file, online, zone, mine)
     local class = Class(unit, file)
-    local name, partial = ns.Names.Of(unit, rosterName, class)
+    local name, partial, guess = ns.Names.Of(unit, rosterName, class)
     if not name then return nil end
+    local unsure = partial and Loading(name) or nil
+    if guess and not unsure then name = guess end        -- the rest had time to load: it's the guildie
     -- Offline only when the game says so: a hidden answer isn't a "no".
     return { name = name, class = class, group = group, online = Public(online, "boolean") ~= false,
-        role = Role(unit, name), there = There(unit, name, zone, online, mine), unsure = Unsure(name, partial) }, partial
+        role = Role(unit, name), there = There(unit, name, zone, online, mine), unsure = unsure }, partial
 end
 
 -- Returns the list, whether every name could be read, and whether any is only a first name.
@@ -104,11 +107,14 @@ function Group.Scan()
         ns.Fire("GROUP")
         return
     end
+    wipe(seen)
     local list, all, partial = Read()
+    -- Loaded or gone: their wait starts afresh next time.
+    if all then for first in pairs(since) do if not seen[first] then since[first] = nil end end end
     -- A read with names missing only replaces the list when it's no shorter, or when a name still won't
     -- load after all the tries (so one stuck name can't keep new people off the window).
     local stuck = tries >= RETRY_MAX and #list > 0 and not InCombatLockdown()
-    if all or #list >= #Group.people or stuck then Group.people = list end
+    if all or #list >= #Group.people or stuck then Group.people, Group.inside = list, ns.Session.Inside() end
     Group.unread = not all and #Group.people == 0
     if all and not partial then
         tries = 0

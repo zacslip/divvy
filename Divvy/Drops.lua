@@ -55,8 +55,9 @@ end
 local function Member(name)
     local first, found = name:match("^(%S+)"), nil
     for _, p in ipairs(ns.Group.people) do
-        if p.name == name then return p.name, p.class end
-        if name == first and p.name:match("^(%S+)") == first then
+        if name ~= first then
+            if p.name == name then return p.name, p.class end
+        elseif p.name:match("^(%S+)") == first then
             if found then return name, nil, true end
             found = p
         end

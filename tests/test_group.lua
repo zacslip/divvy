@@ -103,13 +103,15 @@ end
 -- Only first names given: matched to the guild roster, so loot adds up under one name.
 FAKE.firstOnly = true
 Changed()
+check(Has("Bluey") and not Has("Bluey Heeler"), "only first names given: no guessing while the rest may be loading")
+Tick(40)
 check(Has("Bluey Heeler") and Has("Bingo Heeler") and Has("Ned Jones"), "first names are matched to guildies")
 check(Has("Stray") ~= nil, "a stranger keeps the first name")
 FAKE.roster[#FAKE.roster + 1] = { "Bluey Barker", "Member", 3, 20, "Mage", "Durotar", "", "", true, 0, "MAGE" }
-Changed()
+Changed(); Tick(40)
 check(Has("Bluey Heeler") ~= nil, "two guildies called Bluey: the class decides")
 FAKE.roster[#FAKE.roster] = { "Bluey Barker", "Member", 3, 20, "Warrior", "Durotar", "", "", true, 0, "WARRIOR" }
-Changed()
+Changed(); Tick(40)
 check(Has("Bluey") ~= nil and not Has("Bluey Barker"), "same class too: no guessing")
 FAKE.firstOnly = nil
 

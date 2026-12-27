@@ -99,8 +99,9 @@ function DropsUI.Open(run)
     window:Show()
     Refresh()
 end
+-- Closes it when it's showing that raid; showing another one, it changes to this.
 function DropsUI.Toggle(run)
-    if window and window:IsShown() then window:Hide() else DropsUI.Open(run) end
+    if window and window:IsShown() and (not run or Loot.Find({ run }, of)) then window:Hide() else DropsUI.Open(run) end
 end
 function DropsUI.ResetPosition()
     wipe(ns.db.dropWindow)

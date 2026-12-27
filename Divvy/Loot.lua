@@ -61,7 +61,7 @@ local function Mine(s)
     if not ns.Group.raid then return true end
     local n, of = 0, 0
     for _, p in ipairs(ns.Group.people) do
-        if p.name ~= me then
+        if p.name ~= me and not p.unsure then
             of = of + 1
             if s.p[p.name] then n = n + 1 end
         end
@@ -376,8 +376,10 @@ end
 
 -- A +1 without an item. It goes to the run's latest session.
 function Loot.Add(run, name, class)
+    if not run then return end
     local s = run.s[#run.s]
-    s.e[#s.e + 1] = { k = Loot.NewId(), a = "a", w = name, c = class, t = GetServerTime() }
+    s.e[#s.e + 1] = { k = Loot.NewId(), a = "a", w = name, c = class,
+        t = run.wk == Loot.Week() and GetServerTime() or s.lt }       -- (an earlier week's is dated in that week)
     ns.Fire("LOOT")
 end
 

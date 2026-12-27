@@ -40,24 +40,39 @@ local function Going(raid)
     end
 end
 
--- Someone first saved by first name only: once the rest loads, everything of theirs moves to the full name.
-local function FullNames(s)
-    local by, clash = {}, {}
+-- Someone first saved by first name only: once the rest loads, everything of theirs in this raid this week moves to
+-- the full name. When raiders share the first name the class decides; if it can't, it stays.
+local function FullNames(raid)
+    local by, wk = {}, Loot.Week()
     for _, p in ipairs(ns.Group.people) do
         local first = p.name:match("^(%S+)")
-        if by[first] then clash[first] = true end
-        by[first] = p
+        by[first] = by[first] or {}
+        table.insert(by[first], p)
     end
-    for first, p in pairs(by) do
-        if not clash[first] and p.name ~= first and not p.unsure then
-            local function Same(class) return not class or class == "" or not p.class or class == p.class end
-            if s.p[first] and Same(s.p[first]) then
-                s.p[first], s.sg[first] = nil, nil
-                if s.rl then s.rl[first] = nil end
+    local function Full(first, class)
+        local fits
+        for _, p in ipairs(by[first] or {}) do
+            if not class or class == "" or not p.class or class == p.class then
+                if fits then return nil end
+                fits = p
+            end
+        end
+        return fits and fits.name ~= first and fits or nil
+    end
+    for _, s in ipairs(Loot.Sessions()) do
+        if s.r == raid and Loot.Week(s.at) == wk then
+            for first in pairs(by) do
+                if s.p[first] and Full(first, s.p[first]) then
+                    local p = Full(first, s.p[first])
+                    s.p[p.name] = s.p[p.name] or p.class or ""
+                    s.p[first] = nil
+                    for _, t in ipairs({ s.sg or {}, s.rl or {} }) do t[p.name], t[first] = t[p.name] or t[first], nil end
+                end
             end
             for _, x in ipairs(s.e) do
-                if x.w == first and Same(x.c) then x.w, x.c = p.name, p.class or x.c end
-                if x.r == first and not x.q and Same(x.rc) then x.r, x.rc = p.name, p.class or x.rc end
+                local w, r = x.w and Full(x.w, x.c), x.r and not x.q and Full(x.r, x.rc)
+                if w then x.w, x.c = w.name, w.class or x.c end
+                if r then x.r, x.rc = r.name, r.class or x.rc end
             end
         end
     end
@@ -75,14 +90,14 @@ function Session.Touch(boss)
     s.b = s.b or boss or nil
     s.me = s.me or ns.Names.Me()
     s.sg, s.rl = s.sg or {}, s.rl or {}  -- (raids from before these were kept)
-    for _, p in ipairs(ns.Group.people) do
+    -- (A list read before I came in doesn't say who's in here: the next one does.)
+    for _, p in ipairs(ns.Group.inside == raid and ns.Group.people or {}) do
         -- Not whoever is offline or never came in, nor a name that's still loading.
         if p.there ~= false and not p.unsure then
             s.p[p.name], s.sg[p.name] = p.class or s.p[p.name] or "", p.group
             s.rl[p.name] = p.role or s.rl[p.name]
         end
     end
-    FullNames(s)
     if new then ns.Fire("RAID"); ns.Fire("LOOT") end
     return s
 end
@@ -112,7 +127,11 @@ end
 local function Ask() if RequestRaidInfo and Where() then RequestRaidInfo() end end
 local function After(sec, fn) C_Timer.After(sec, function() ns.Safe(fn) end) end
 
-ns.Listen("GROUP", function() Session.Touch() end)
+ns.Listen("GROUP", function()
+    if ns.testDB then return end
+    local s = Session.Touch() or Loot.Live()         -- (outside too, while loot is still being given out)
+    if s then FullNames(s.r) end
+end)
 ns.Listen("LOADED", function()
     -- Reads the raid again too: who has come in since. (The "GROUP" that follows touches the session.)
     C_Timer.NewTicker(60, function() if not ns.testDB and Where() then ns.Safe(ns.Group.Scan) end end)

@@ -118,6 +118,7 @@ local function Open(parent, anchor, left, o)
     Refresh()
 end
 ns.Listen("LOOT", Refresh)
+ns.Listen("GROUP", Refresh)          -- (a new group: the raid it was for may not be mine any more)
 ns.Listen("ITEMS", Refresh)
 
 -- A piece as it is now, after a change (the runs are made afresh each time).
@@ -179,7 +180,7 @@ end
 
 function UI.Bin(find, parent, anchor, left, after)
     Open(parent, anchor, left, {
-        key = "bin", title = L.BIN_TITLE, label = L.RESTORE,
+        key = anchor, title = L.BIN_TITLE, label = L.RESTORE,
         rows = function()
             local list = find()
             return #list > 0 and list or nil
@@ -248,7 +249,7 @@ function UI.PickPlayer(it, parent, anchor, left)
     local p = UI.picker
     if p:IsVisible() and p.x == it.x then UI.CloseMenus() return end
     UI.CloseMenus()
-    p.x = it.x
+    p.x, p.it, p.a, p.w = it.x, it, it.x.a, it.x.w
     p.fn = function(name, class)
         local now = Again(it)
         if now then Loot.Give(now, name, class) end
@@ -271,6 +272,12 @@ function UI.PickPlayer(it, parent, anchor, left)
     end
     p:Show()
 end
+
+-- Its piece was given out, binned or changed some other way: there's nothing left to pick.
+ns.Listen("LOOT", function()
+    local p = UI.picker
+    if p and p:IsShown() and p.it and (p.x.a ~= p.a or p.x.w ~= p.w or not Again(p.it)) then UI.CloseMenus() end
+end)
 
 ---------------------------------------------------------------------------------------------------
 -- Fixing a piece: a click on its icon.

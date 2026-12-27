@@ -50,13 +50,18 @@ function Raid.ShowCurrent() picked, view = nil, nil end
 
 local function Where(run)
     if run.live then return L.NOW end
-    return string.format(L.LAST_MINE, UI.Date(run.s[1].at))
+    return string.format(run.wk == Loot.Week() and L.LAST_MINE or L.OLD_MINE, UI.Date(run.s[1].at))
+end
+-- "this week" in a text, or "that week" while the raid showing is from an earlier one.
+local function When(text)
+    if page.run and page.run.wk ~= Loot.Week() then return (text:gsub(L.THIS, L.THAT)) end
+    return text
 end
 
 ---------------------------------------------------------------------------------------------------
 -- The list of raids
 
-local list
+local list, listFirst = nil, 1
 local function ListBuild()
     list = UI.Panel(page, 340)
     list.rows = {}
@@ -77,6 +82,9 @@ local function ListBuild()
         end)
         list.rows[i] = b
     end
+    list.count = UI.Text(list, "", "GameFontDisableSmall", 13, -10 - MAX_RAIDS * 28)
+    list:EnableMouseWheel(true)
+    list:SetScript("OnMouseWheel", function(_, d) listFirst = listFirst + (d > 0 and -1 or 1); ns.Safe(UI.Refresh) end)
 end
 local function ListRefresh(run)
     if not list or not list:IsShown() then return end
@@ -96,8 +104,11 @@ local function ListRefresh(run)
         rows[#rows + 1] = { r.raid, UI.Date(r.s[1].at) .. ", " .. string.format(L.TO_GIVE, #Loot.Unassigned(r)), Loot.IdOf(r), Loot.IdOf(r) }
     end
     if #rows == 0 then rows[1] = { L.NO_RAID, "" } end
+    listFirst = math.max(1, math.min(listFirst, #rows - MAX_RAIDS + 1))
+    local more = #rows > MAX_RAIDS
+    list.count:SetText(more and string.format(L.DROPS_MORE, listFirst, listFirst + MAX_RAIDS - 1, #rows) or "")
     for i, b in ipairs(list.rows) do
-        local r = rows[i]
+        local r = rows[listFirst + i - 1]
         b:SetShown(r ~= nil)
         if r then
             b.name:SetText(r[1])
@@ -106,7 +117,7 @@ local function ListRefresh(run)
             b.on:SetShown(r[4] == id)
         end
     end
-    list:SetHeight(12 + math.min(#rows, MAX_RAIDS) * 28)
+    list:SetHeight(12 + math.min(#rows, MAX_RAIDS) * 28 + (more and 16 or 0))
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -180,7 +191,7 @@ local function BuildRow(parent, w, left)
     r.other:SetSize(62, 17)
     r.other.text = UI.Text(r.other, "", "GameFontHighlightSmall", 0, -3, 60, "RIGHT")
     r.other:SetScript("OnClick", function() ns.Safe(ns.HistoryUI.ShowPlayer, r.person.name) end)
-    UI.Tip(r.other, function() return string.format(L.OTHER_TIP, r.person.name, r.otherN), table.concat(r.raids, ", ") end)
+    UI.Tip(r.other, function() return string.format(When(L.OTHER_TIP), r.person.name, r.otherN), table.concat(r.raids, ", ") end)
     Raid.AddPlus(r, w - 50, Run, function() return _G.DivvyFrame end, left)
     UI.HoverOnly(r)
     Lit(r, r)
@@ -322,8 +333,8 @@ local function FillTotals(runs, run, people, h)
     UI.SortRows(everyone, totalSort, function(p) return p[totalSort.key] end)
     local any = #everyone > 0
     t.heads[1].Set("name", any and L.COL_PLAYER or nil, 36, -28, 90, 18)
-    t.heads[2].Set("here", any and L.COL_RAID or nil, LIST_W - 158, -28, 50, 18, true, L.RAID_TOTAL_TIP)
-    t.heads[3].Set("total", any and L.COL_WEEK or nil, LIST_W - 106, -28, 50, 18, true, L.WEEK_TOTAL_TIP)
+    t.heads[2].Set("here", any and L.COL_RAID or nil, LIST_W - 158, -28, 50, 18, true, When(L.RAID_TOTAL_TIP))
+    t.heads[3].Set("total", any and L.COL_WEEK or nil, LIST_W - 106, -28, 50, 18, true, When(L.WEEK_TOTAL_TIP))
     t.heads[4].Set("ever", any and L.COL_ALL or nil, LIST_W - 54, -28, 50, 18, true, L.ALL_TOTAL_TIP)
     t:SetHeight(h)
     t.empty:SetShown(not any)
@@ -354,6 +365,7 @@ function Raid.Build(parent)
         list:ClearAllPoints()
         list:SetPoint("TOPLEFT", d, "BOTTOMLEFT", 0, -1)
         list:SetShown(not list:IsShown())
+        listFirst = 1
         ns.Safe(UI.Refresh)
     end)
     UI.Tip(d, function() return L.RAIDS_TIP, L.RAIDS_TIP_2 end)
@@ -374,7 +386,7 @@ function Raid.Build(parent)
     page.bench.glow:SetPoint("TOPLEFT", -2, 2)
     page.bench.glow:SetPoint("BOTTOMRIGHT", 2, -2)
     page.bench.glow:SetColorTexture(1, 0.82, 0, 1)
-    UI.Tip(page.bench, function() return L.BENCHED_TIP, L.BENCHED_TIP_2 end)
+    UI.Tip(page.bench, function() return L.BENCHED_TIP, When(L.BENCHED_TIP_2) end)
 
     page.groups = {}
     for g = 1, 8 do
@@ -432,7 +444,7 @@ end
 local function Bench(bench, runs, run, h)
     local b = page.benched
     b:SetHeight(h)
-    b.hint:SetText(run and string.format(L.BENCHED_HINT, run.raid) or "")
+    b.hint:SetText(run and string.format(When(L.BENCHED_HINT), run.raid) or "")
     local fits = math.min(#b.rows, math.floor((h - 34) / BENCH_ROW))
     benchFirst = math.max(1, math.min(benchFirst, #bench - fits + 1))
     for i, r in ipairs(b.rows) do
@@ -446,6 +458,7 @@ end
 -- Returns the page's height.
 function Raid.Refresh()
     local runs, run, people = Now()
+    page.run = run
     local mode = #people > 20 and BIG or SMALL
     for _, p in ipairs(people) do if (p.group or 1) > 4 then mode = BIG end end
     local places, extra = Raid.Places(people, mode.groups)
@@ -492,7 +505,6 @@ function Raid.Refresh()
         s.title:SetText(string.format(L.UNASSIGNED_N, #waiting))
         for i, c in ipairs(s.cards) do c.Set(waiting[i], run, runs) end
     end
-    page.run = run
     Raid.Keys()
     local h = HEAD + mode.h + (#waiting > 0 and STRIP + GAP or 0)
     FillTotals(runs, run, people, #waiting > 0 and h - 4 or h)

@@ -54,9 +54,9 @@ local function FromGuild(first, class)
     return nAny == 1 and any or nil
 end
 
--- A group member's name: from the unit, else from the raid screen's own row (rosterName), else the
--- first name matched to the guild roster. nil when the game won't say (hidden in a fight, or not loaded).
--- The second result is true when the game only gave a first name, so the rest is missing or a guess from the guild.
+-- A group member's name: from the unit, else from the raid screen's own row (rosterName). nil when the game won't say (hidden in a fight, or not loaded).
+-- When the game only gave a first name the second result is true, and the third is the one guildie it fits, if any:
+-- only a guess, as the rest may still be loading.
 function Names.Of(unit, rosterName, class)
     local a = UnitKey(unit)
     if Whole(a) then return a end
@@ -64,16 +64,15 @@ function Names.Of(unit, rosterName, class)
     if Whole(b) then return b end
     local first = a or b
     if not first then return nil end
-    local g = FromGuild(first, class)
-    return g or first, true
+    return first, true, FromGuild(first, class)
 end
 
 -- My own character's name (nil until the game gives all of it).
 local me
 function Names.Me()
     if not me then
-        local name = Names.Of("player")
-        if Whole(name) then me = name end
+        local name, _, guess = Names.Of("player")
+        if guess or Whole(name) then me = guess or name end
     end
     return me
 end

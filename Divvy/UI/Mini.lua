@@ -73,7 +73,7 @@ local function Build()
         box.rows = {}
         window.groups[g] = box
     end
-    window:SetScript("OnHide", UI.CloseMenus)
+    window:SetScript("OnHide", function() UI.CloseMenusOf(window) end)
     if ns.Dev then ns.Dev.BuildFake(window, 0) end       -- only in a copy installed from source
     C_Timer.NewTicker(60, function() ns.Safe(Mini.Refresh) end)      -- a raid ends, the week turns over
 end
