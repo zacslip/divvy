@@ -60,6 +60,11 @@ local function BuildTable(parent)
     b.title = UI.Text(b, "", "GameFontNormalLarge", 10, -9)
     b.sum = UI.Text(b, "", "GameFontHighlightSmall", 160, -13)
     b.shown = UI.Text(b, "", "GameFontDisableSmall", TABLE_W - 210, -13, 200, "RIGHT")
+    -- That week's recycle bins together. One brought back is ready to give out in the loot window.
+    b.bin = UI.BinButton(b, 122, TABLE_W - 340, -8, 22, L.BIN, function(button)
+        UI.Bin(function() return UI.Binned(Loot.Runs(week)) end, _G.DivvyFrame, button, true,
+            function(it) ns.DropsUI.Open(it.run) end)
+    end)
     b.empty = UI.Text(b, "", "GameFontDisable", 40, -160, TABLE_W - 80, "CENTER")
     b.empty:SetWordWrap(true)
     -- Headings: the name, session, week and all-time totals, then each raid's items and all-time number.
@@ -169,7 +174,9 @@ end
 
 local function FillTable(wk)
     local b, this = page.table, wk == Loot.Week()
-    local t = Loot.Table(Loot.Runs(wk))
+    local runs = Loot.Runs(wk)
+    local t = Loot.Table(runs)
+    b.bin.Count(#UI.Binned(runs))
     b.title:SetText(this and L.THIS_WEEK or UI.WeekDates(wk))
     b.sum:SetText(#t.rows == 0 and "" or ns.GREY .. UI.Pieces(t.n) .. ", "
         .. (#t.rows == 1 and L.PLAYER_1 or string.format(L.PLAYERS, #t.rows)) .. ", " .. Raids(#t.raids) .. "|r")

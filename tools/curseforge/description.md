@@ -13,7 +13,8 @@ Open it with **/divvy** or the minimap button. Right-click the button, or type *
 - **Benched** shows who was in this raid earlier this week but isn't here now.
 
 **Unassigned loot**
-- When someone in your raid receives an epic, a small window shows it. **+1** counts it, **Someone else** picks who got it, **X** leaves it out.
+- When someone in your raid receives an epic, a small window shows it. **+1** counts it, **Someone else** picks who got it, **X** puts it in the raid's recycle bin, where you can restore it.
+- Loot still unassigned at the weekly reset stays in the list of raids until it's given out.
 - Drag the window anywhere and it stays there, or turn it off in **Settings**: the same list is on the Raid tab.
 
 **Fixing things**

@@ -50,8 +50,9 @@ def guildies():
             text = open(f, encoding="utf-8", errors="replace").read()
         except OSError:
             continue
-        for m in re.finditer(r'(?:\["|\["w"\] = ")([A-Z][\w\'-]+ [A-Z][\w\'-]+)"', text):
-            names.add(m.group(1))
+        for m in re.finditer(r'(?:\["|\["w"\] = ")([^\W\d_][\w\'-]+ [^\W\d_][\w\'-]+)"', text):
+            if all(w[0].isupper() for w in m.group(1).split()):      # accented first letters too
+                names.add(m.group(1))
     return names
 
 

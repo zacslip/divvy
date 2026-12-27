@@ -139,4 +139,4 @@ ns.OnEvent("MODIFIER_STATE_CHANGED", function()
         for _, r in ipairs(box.rows) do if r.person then Raid.SetPlus(r, window.run) end end
     end
 end)
-for _, what in ipairs({ "GROUP", "LOOT", "RAID", "SETTINGS" }) do ns.Listen(what, Mini.Refresh) end
+for _, what in ipairs({ "GROUP", "LOOT", "RAID", "SETTINGS", "ITEMS" }) do ns.Listen(what, Mini.Refresh) end

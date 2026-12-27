@@ -9,7 +9,8 @@
 --     e = { entries: the loot } }
 -- An entry is one piece of loot:
 --   { k = ID, t = when, i = item ID (nil: a +1 without an item), r, rc = who received it and their class,
---     a = "u" unassigned, "a" counted for w, "x" taken off, w, c = who it's counted for and their class,
+--     a = "u" unassigned, "a" counted for w, "x" in the raid's recycle bin, w, c = who it's counted for and their class,
+--     q = true when the game only gave a first name and it could be more than one player,
 --     o = true for offspec (only a mark: every piece counts as 1) }
 -- A run is one raid lockout: that raid's sessions in one of the game's reset weeks. A new week starts empty by
 -- itself: nothing is ever reset or moved.
@@ -50,11 +51,29 @@ function Loot.WeekStart(w) return w * WEEK + Phase() end
 ---------------------------------------------------------------------------------------------------
 -- Sessions and runs
 
+-- Is this recent session still my raid? Inside it: yes. Outside (loot is often given out after leaving): only on the
+-- same character, and while at least half the others in my raid group were in it. A new group is a new raid.
+local function Mine(s)
+    if ns.testDB then return true end
+    local me, inside = ns.Names.Me(), ns.Session.Inside()
+    if me and s.me and s.me ~= me then return false end
+    if inside then return inside == s.r end
+    if not ns.Group.raid then return true end
+    local n, of = 0, 0
+    for _, p in ipairs(ns.Group.people) do
+        if p.name ~= me then
+            of = of + 1
+            if s.p[p.name] then n = n + 1 end
+        end
+    end
+    return n * 2 >= of
+end
+
 -- The session going on now, or nil.
 function Loot.Live()
     local now, best = GetServerTime(), nil
     for _, s in ipairs(Loot.Sessions()) do
-        if now - s.lt <= Loot.GAP and (not best or s.lt >= best.lt) then best = s end
+        if now - s.lt <= Loot.GAP and (not best or s.lt >= best.lt) and Mine(s) then best = s end
     end
     return best and Loot.Week(best.at) == Loot.Week(now) and best or nil
 end
@@ -75,7 +94,7 @@ end
 
 -- A week's runs (this week's, unless told), the latest first:
 --   { raid, wk, li, s = { sessions, oldest first }, items = { { x = the entry, s = its session, run }: the pieces
---     not taken off, oldest first }, lt = last there, live = it's going on now }
+--     not in the bin, oldest first }, bin = { the same for those that are }, lt = last there, live = it's going on now }
 -- Sessions with the same lockout ID are one run. The game only gives the ID after the
 -- first boss dies, so until then a session joins that week's run of the same raid with the most of the
 -- same people, at least half (line-ups change between sessions; two groups on two lockouts don't mix).
@@ -112,17 +131,21 @@ function Loot.Runs(wk)
             if a.at ~= b.at then return a.at < b.at end
             return a.id < b.id
         end)
-        run.items, run.lt = {}, 0
+        run.items, run.bin, run.lt = {}, {}, 0
         for _, s in ipairs(run.s) do
             run.live, run.lt = run.live or s == live, math.max(run.lt, s.lt)
             for _, x in ipairs(s.e) do
-                if x.a ~= "x" then run.items[#run.items + 1] = { x = x, s = s, run = run } end
+                local list = x.a ~= "x" and run.items or run.bin
+                -- (A +1 without an item just goes: there's nothing to bring back.)
+                if x.a ~= "x" or x.i and x.r then list[#list + 1] = { x = x, s = s, run = run } end
             end
         end
-        table.sort(run.items, function(a, b)
-            if a.x.t ~= b.x.t then return a.x.t < b.x.t end
-            return a.x.k < b.x.k
-        end)
+        for _, list in ipairs({ run.items, run.bin }) do
+            table.sort(list, function(a, b)
+                if a.x.t ~= b.x.t then return a.x.t < b.x.t end
+                return a.x.k < b.x.k
+            end)
+        end
     end
     table.sort(runs, function(a, b)
         if a.lt ~= b.lt then return a.lt > b.lt end
@@ -138,6 +161,35 @@ function Loot.Find(runs, id)
     end
 end
 function Loot.IdOf(run) return run.s[1].id end
+-- The same whatever week it's from. Returns the run, and its week's runs.
+function Loot.FindAny(id)
+    for _, s in ipairs(Loot.Sessions()) do
+        if s.id == id then
+            local runs = Loot.Runs(Loot.Week(s.at))
+            return Loot.Find(runs, id), runs
+        end
+    end
+end
+-- Runs from before this week with loot still to give out, the latest first, and how many pieces that is.
+function Loot.Older()
+    local this, weeks, seen, out, n = Loot.Week(), {}, {}, {}, 0
+    for _, s in ipairs(Loot.Sessions()) do
+        local wk = Loot.Week(s.at)
+        if wk < this and not seen[wk] then
+            for _, x in ipairs(s.e) do
+                if x.a == "u" then seen[wk] = true; weeks[#weeks + 1] = wk break end
+            end
+        end
+    end
+    table.sort(weeks, function(a, b) return a > b end)
+    for _, wk in ipairs(weeks) do
+        for _, run in ipairs(Loot.Runs(wk)) do
+            local waiting = #Loot.Unassigned(run)
+            if waiting > 0 then out[#out + 1], n = run, n + waiting end
+        end
+    end
+    return out, n
+end
 
 -- The run to show first: the raid I'm in, else the week's latest.
 function Loot.Now(runs)
@@ -284,14 +336,14 @@ function Loot.Player(name)
         local week, came, got = { wk = wk, n = 0, items = {}, none = {} }, {}, {}
         for _, run in ipairs(Loot.Runs(wk)) do
             for _, g in ipairs(run.s) do
-                if g.p[name] then came[#came + 1] = run.raid; class = class or g.p[name] end
+                if g.p[name] then came[#came + 1] = run.raid; class = class or g.p[name] ~= "" and g.p[name] or nil end
             end
             local list, n = Loot.Of(run, name)
             week.n = week.n + n
             for _, it in ipairs(list) do
                 table.insert(week.items, { it = it, run = run })
                 got[run.raid] = true
-                class = class or it.x.c
+                class = class or it.x.c ~= "" and it.x.c or nil
             end
         end
         for _, raid in ipairs(came) do
@@ -314,8 +366,10 @@ end
 
 function Loot.Give(it, name, class) Change(it, "a", name, class) end
 function Loot.Offspec(it, on) Change(it, "a", it.x.w, it.x.c, on) end
+-- Into the raid's recycle bin, and back out of it to unassigned.
 function Loot.Skip(it) Change(it, "x", it.x.w, it.x.c) end
--- Off that player. An item from this week goes back to unassigned, to give to the right one.
+function Loot.Restore(it) Change(it, "u") end
+-- Off that player. An item from this week goes back to unassigned, to give to the right one; an older one to the bin.
 function Loot.TakeOff(it)
     if it.x.i and it.x.r and it.run.wk == Loot.Week() then Change(it, "u") else Loot.Skip(it) end
 end
@@ -327,9 +381,10 @@ function Loot.Add(run, name, class)
     ns.Fire("LOOT")
 end
 
--- Someone received an item in the session s: it's unassigned until I say who it's for.
-function Loot.Got(s, who, class, item)
-    s.e[#s.e + 1] = { k = Loot.NewId(), a = "u", i = item, r = who, rc = class, t = GetServerTime() }
+-- Someone received an item in the session s: it's unassigned until I say who it's for. unsure = who is only a
+-- first name that could be more than one player.
+function Loot.Got(s, who, class, item, unsure)
+    s.e[#s.e + 1] = { k = Loot.NewId(), a = "u", i = item, r = who, rc = class, q = unsure or nil, t = GetServerTime() }
     ns.Fire("DROP", s)
     ns.Fire("LOOT")
 end

@@ -106,13 +106,29 @@ end
 local QUALITY = { [2] = { 0.12, 1, 0 }, [3] = { 0, 0.44, 0.87 }, [4] = { 0.64, 0.21, 0.93 }, [5] = { 1, 0.5, 0 } }
 local WHITE = { 1, 1, 1 }
 
--- What the game says about an item: name, quality. It asks for one it hasn't loaded yet (the window redraws
--- when it arrives), and until then the name is "Item 123".
+-- Items the game hasn't loaded yet: each is asked for once a minute at most, and when ours arrive the windows
+-- redraw together ("ITEMS"). Items other addons load, and ones that fail, are nothing to us.
+local asked, waiting, queued = {}, {}, false
+local function Ask(id)
+    if not C_Item.RequestLoadItemDataByID or asked[id] and GetTime() - asked[id] < 60 then return end
+    asked[id], waiting[id] = GetTime(), true
+    C_Item.RequestLoadItemDataByID(id)
+end
+ns.OnEvent("ITEM_DATA_LOAD_RESULT", function(id, ok)
+    id = ns.Public(id, "number")
+    if not id or not waiting[id] then return end
+    waiting[id] = nil
+    if not ns.IsTrue(ok) or queued then return end
+    queued = true
+    C_Timer.After(0.1, function() queued = false; ns.Fire("ITEMS") end)
+end)
+
+-- What the game says about an item: name, quality. Until it's loaded the name is "Item 123".
 function UI.ItemInfo(id)
     if not id then return L.NO_ITEM, 1 end
     local n, _, q = (C_Item.GetItemInfo or GetItemInfo)(id)
     n, q = ns.Public(n, "string"), ns.Public(q, "number")
-    if not n and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+    if not n then Ask(id) end
     return n or string.format(L.ITEM_LOADING, id), q or 4
 end
 function UI.ItemName(id)
@@ -428,7 +444,7 @@ function UI.Date(t) return date("%a", t) .. " " .. UI.Day(t) end
 -- A count, with zeros faded.
 function UI.Count(n) return n > 0 and tostring(n) or ns.GREY .. "0|r" end
 function UI.Pieces(n) return n == 1 and L.PIECE or string.format(L.PIECES, n) end
-UI.GREEN, UI.BLUE, UI.RED = "|cff40c040", "|cff66bbff", "|cffff6060"
+UI.GREEN, UI.BLUE, UI.RED, UI.PURPLE = "|cff40c040", "|cff66bbff", "|cffff6060", "|cffc77dff"
 
 -- Is the key held that turns +1 into -1?
 local HELD = { SHIFT = IsShiftKeyDown, ALT = IsAltKeyDown, CTRL = IsControlKeyDown }

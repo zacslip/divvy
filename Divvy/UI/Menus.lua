@@ -3,7 +3,7 @@ local ADDON, ns = ...
 local L = ns.L
 local UI, Loot = ns.UI, ns.Loot
 
-local W, ROW, SHOWN = 330, 40, 6
+local W, ROW, SHOWN = 350, 40, 6
 
 ---------------------------------------------------------------------------------------------------
 -- A list of pieces, each with a button, and buttons along the bottom.
@@ -16,6 +16,12 @@ function UI.CloseMenus()
     open = nil
     if menu then menu:Hide() end
     if UI.picker then UI.picker:Hide() end
+end
+-- Closes them if they belong to this window (it's closing: they'd come back with it).
+function UI.CloseMenusOf(parent)
+    if (menu and open and menu:GetParent() == parent) or (UI.picker and UI.picker:IsShown() and UI.picker:GetParent() == parent) then
+        UI.CloseMenus()
+    end
 end
 -- Closes them when one was up (Escape does this first). Returns whether it did.
 function UI.CloseMenu()
@@ -43,6 +49,7 @@ local function Refresh()
         if it then
             r.icon.Set(it)
             r.name:SetText(UI.ItemName(it.x.i))
+            r.sub:SetWidth(open.label and W - 144 or W - 60)      -- (not under the button)
             r.sub:SetText(open.sub(it))
             r.b:SetShown(open.label ~= nil)
             r.b:SetText(open.label or "")
@@ -55,7 +62,7 @@ local function Refresh()
     if #rows > SHOWN then y = y - 16 end
     local foot = open.foot or {}
     -- Three buttons: the first has the long label.
-    local wide = #foot == 3 and 146 or W - 20
+    local wide = #foot == 3 and 154 or W - 20
     local w = (W - 28 - wide) / 2
     for i, b in ipairs(menu.foot) do
         local f = foot[i]
@@ -83,9 +90,9 @@ local function Build()
         r:SetSize(W - 8, ROW)
         if i % 2 == 1 then UI.Fill(r, 0, 0, W - 8, ROW, 1, 1, 1, 0.04) end
         r.icon = UI.Piece(r, 7, -5, 30, true)
-        r.name = UI.Text(r, "", "GameFontHighlight", 46, -5, 186)
+        r.name = UI.Text(r, "", "GameFontHighlight", 46, -5, W - 144)
         r.sub = UI.Text(r, "", "GameFontHighlightSmall", 46, -22, 250)
-        r.b = UI.Button(r, "", 78, 236, -9, function() open.onRow(r.it) end)
+        r.b = UI.Button(r, "", 78, W - 94, -9, function() open.onRow(r.it) end)
         menu.rows[i] = r
     end
     for i = 1, 3 do
@@ -111,7 +118,7 @@ local function Open(parent, anchor, left, o)
     Refresh()
 end
 ns.Listen("LOOT", Refresh)
-ns.OnEvent("ITEM_DATA_LOAD_RESULT", Refresh)
+ns.Listen("ITEMS", Refresh)
 
 -- A piece as it is now, after a change (the runs are made afresh each time).
 local function Again(it, runs)
@@ -167,12 +174,50 @@ function UI.Minus(find, name, class, parent, anchor, left)
 end
 
 ---------------------------------------------------------------------------------------------------
+-- The recycle bin: loot left out of the count, to bring back. find() = the pieces in it now, the latest first.
+-- after(piece) runs once one is back.
+
+function UI.Bin(find, parent, anchor, left, after)
+    Open(parent, anchor, left, {
+        key = "bin", title = L.BIN_TITLE, label = L.RESTORE,
+        rows = function()
+            local list = find()
+            return #list > 0 and list or nil
+        end,
+        sub = function(it) return UI.Name(it.x.r, it.x.rc) .. ns.GREY .. ", " .. it.run.raid .. "|r" end,
+        onRow = function(it)
+            Loot.Restore(it)
+            if after then after(it) end
+        end,
+    })
+end
+-- What's in these runs' bins.
+function UI.Binned(runs)
+    local out = {}
+    for _, run in ipairs(runs) do for i = #run.bin, 1, -1 do out[#out + 1] = run.bin[i] end end
+    return out
+end
+-- A button that opens it. Shown only while there's something in it.
+function UI.BinButton(parent, w, x, y, h, label, click)
+    local b
+    b = UI.Button(parent, "", w, x, y, function() click(b) end, h)
+    UI.Tip(b, function() return L.BIN_TIP, L.BIN_TIP_2 end)
+    function b.Count(n)
+        b:SetShown(n > 0)
+        b:SetText(string.format(label, n))
+    end
+    b:Hide()
+    return b
+end
+
+---------------------------------------------------------------------------------------------------
 -- Picking a player: everyone in the run.
 
-local PICK_W, PICK_MAX = 132, 60
+local PICK_W, PICK_MAX = 132, 60             -- (more than that scroll, a line of four at a time)
 local function PickBuild()
     local p = UI.Panel(UIParent, 4 * (PICK_W + 2) + 16)
     p.title = UI.Text(p, "", "GameFontNormal", 12, -10, 480)
+    p.count = UI.Text(p, "", "GameFontDisableSmall", 12, -36 - PICK_MAX / 4 * 22)
     UI.CloseX(p, UI.CloseMenus)
     p.b = {}
     for i = 1, PICK_MAX do
@@ -182,6 +227,20 @@ local function PickBuild()
             fn(person.name, person.class)
         end, 21)
     end
+    function p.Fill()
+        local n = #p.list
+        p.first = math.max(1, math.min(p.first, (math.ceil(n / 4) - PICK_MAX / 4) * 4 + 1))
+        for i, b in ipairs(p.b) do
+            local q = p.list[p.first + i - 1]
+            b.person = q
+            b:SetShown(q ~= nil)
+            if q then b:SetText(UI.Name(q.name, q.class)) end
+        end
+        p.count:SetText(n > PICK_MAX and string.format(L.DROPS_MORE, p.first, math.min(n, p.first + PICK_MAX - 1), n) or "")
+        p:SetHeight(42 + math.ceil(math.max(1, math.min(PICK_MAX, n)) / 4) * 22 + (n > PICK_MAX and 14 or 0))
+    end
+    p:EnableMouseWheel(true)
+    p:SetScript("OnMouseWheel", function(_, d) p.first = p.first + (d > 0 and -4 or 4); ns.Safe(p.Fill) end)
     UI.picker = p
 end
 function UI.PickPlayer(it, parent, anchor, left)
@@ -199,13 +258,9 @@ function UI.PickPlayer(it, parent, anchor, left)
     local list = Loot.Benched(run, people)
     for _, q in ipairs(people) do list[#list + 1] = q end
     table.sort(list, function(a, b) return a.name < b.name end)
-    for i, b in ipairs(p.b) do
-        b.person = list[i]
-        b:SetShown(list[i] ~= nil)
-        if list[i] then b:SetText(UI.Name(list[i].name, list[i].class)) end
-    end
+    p.list, p.first = list, 1
+    p.Fill()
     p.title:SetText(string.format(L.WHO_GOT, it.x.i and UI.ItemName(it.x.i) or L.THIS_ITEM))
-    p:SetHeight(42 + math.ceil(math.max(1, math.min(PICK_MAX, #list)) / 4) * 22)
     p:SetParent(parent)
     p:SetFrameStrata("DIALOG")
     if parent == _G.DivvyFrame then

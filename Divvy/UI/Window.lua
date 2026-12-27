@@ -40,8 +40,11 @@ end
 
 -- Keys pass through to the game except the Escape that closes the window. The game doesn't let
 -- addons change that in a fight: Escape still closes the window then, but the game sees it too.
+-- A window first opened in a fight takes no keys at all until it ends: it would keep every one from the game.
 local function Keys(pass)
-    if not InCombatLockdown() then frame:SetPropagateKeyboardInput(pass) end
+    if InCombatLockdown() then return end
+    frame:SetPropagateKeyboardInput(pass)
+    frame:EnableKeyboard(true)
 end
 
 local function Build()
@@ -53,8 +56,6 @@ local function Build()
     resetPlace = UI.Movable(frame, "window", function() frame:SetPoint("TOP", UIParent, "TOP", 0, -80) end)
     UI.PlainClose(frame)
 
-    frame:EnableKeyboard(true)
-    Keys(true)
     frame:SetScript("OnKeyDown", function(self, key)
         Keys(key ~= "ESCAPE")
         -- Escape closes a menu first, then the window.
@@ -63,6 +64,9 @@ local function Build()
         -- Let keys through again straight after, so a fight starting now (when this can't change) never eats them.
         C_Timer.After(0, function() Keys(true) end)
     end)
+    frame:EnableKeyboard(false)      -- (after the script: setting one can turn it on)
+    Keys(true)
+    ns.OnEvent("PLAYER_REGEN_ENABLED", function() Keys(true) end)
     frame:SetScript("OnShow", function(self)
         self:Raise()
         Keys(true)
@@ -109,4 +113,4 @@ ns.Listen("GROUP", UI.Refresh)
 ns.Listen("LOOT", UI.Refresh)
 ns.Listen("SETTINGS", UI.Refresh)
 -- An item's name arrived from the server.
-ns.OnEvent("ITEM_DATA_LOAD_RESULT", UI.Refresh)
+ns.Listen("ITEMS", UI.Refresh)

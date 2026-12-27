@@ -8,11 +8,14 @@ local Public = ns.Public
 local Group = {}
 ns.Group = Group
 
-Group.people = {}                -- { name, class, group = 1-8, online, role }, by group
+-- { name, class, group = 1-8, online, role, there = in the raid I'm inside (nil: can't tell),
+--   unsure = true while the rest of their name may still be loading }, by group
+Group.people = {}
 Group.unread = false             -- true while nobody could be read yet
 Group.raid = false               -- a raid group (not a party)
 
 local RETRY, RETRY_MAX = 3, 10   -- seconds between tries while names are still loading, and how many
+local SETTLE = 30                -- how long a name may be only part of it before it's taken as it is
 
 local function Class(unit, file)
     file = Public(file, "string")
@@ -24,19 +27,43 @@ end
 -- The role they're set to in the game: "TANK", "HEALER" or "DAMAGER", or nil when none is set. While the game
 -- hides it, what it was before.
 local function Role(unit, name)
-    local role = Public(UnitGroupRolesAssigned and UnitGroupRolesAssigned(unit) or "NONE", "string")
-    if role then return role ~= "NONE" and role or nil end
-    for _, p in ipairs(Group.people) do if p.name == name then return p.role end end
+    if not UnitGroupRolesAssigned then return nil end
+    local role = UnitGroupRolesAssigned(unit)        -- may be hidden: only Public and issecretvalue may look at it
+    if issecretvalue and issecretvalue(role) then
+        for _, p in ipairs(Group.people) do if p.name == name then return p.role end end
+        return nil
+    end
+    role = Public(role, "string")
+    return role ~= "NONE" and role or nil
+end
+
+-- Are they in the raid I'm inside, not offline or still in town? nil when I'm not inside or the game won't say.
+-- mine = my own zone as the raid screen writes it.
+local function There(unit, name, zone, online, mine)
+    local inside = ns.Session.Inside()
+    if not inside then return nil end
+    if Public(online, "boolean") == false then return false end
+    if UnitIsVisible and ns.IsTrue(UnitIsVisible(unit)) then return true end
+    zone = Public(zone, "string")
+    if zone and zone ~= "" then return zone == inside or zone == mine or zone == Public(GetRealZoneText(), "string") end
+    for _, p in ipairs(Group.people) do if p.name == name then return p.there end end
+end
+
+local since = {}                 -- when a name was first seen with part of it missing
+local function Unsure(name, partial)
+    if not partial then since[name] = nil return nil end
+    since[name] = since[name] or GetTime()
+    return GetTime() - since[name] < SETTLE or nil
 end
 
 -- One member, or nil when their name can't be read. The second result: only a first name was found.
-local function Member(unit, group, rosterName, file, online)
+local function Member(unit, group, rosterName, file, online, zone, mine)
     local class = Class(unit, file)
     local name, partial = ns.Names.Of(unit, rosterName, class)
     if not name then return nil end
     -- Offline only when the game says so: a hidden answer isn't a "no".
     return { name = name, class = class, group = group, online = Public(online, "boolean") ~= false,
-        role = Role(unit, name) }, partial
+        role = Role(unit, name), there = There(unit, name, zone, online, mine), unsure = Unsure(name, partial) }, partial
 end
 
 -- Returns the list, whether every name could be read, and whether any is only a first name.
@@ -50,10 +77,14 @@ local function Read()
     if raid == nil or group == nil or n == nil then return list, false, false end    -- the game won't say
     Group.raid = raid
     if raid then
+        local mine
         for i = 1, n do
-            local name, _, sub, _, _, file, _, online = GetRaidRosterInfo(i)
+            if UnitIsUnit and ns.IsTrue(UnitIsUnit("raid" .. i, "player")) then mine = Public((select(7, GetRaidRosterInfo(i))), "string") end
+        end
+        for i = 1, n do
+            local name, _, sub, _, _, file, zone, online = GetRaidRosterInfo(i)
             sub = Public(sub, "number")
-            if sub then Put(Member("raid" .. i, sub, name, file, online)) else all = false end
+            if sub then Put(Member("raid" .. i, sub, name, file, online, zone, mine)) else all = false end
         end
     elseif group then
         Put(Member("player", 1))

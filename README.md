@@ -13,6 +13,9 @@ Open it with `/divvy` or the minimap button. Right-click the button, or type `/d
 - **-1**: hold Shift and every +1 becomes a -1. Alt or Ctrl instead, in **Settings**.
 - **Unassigned loot**: when someone in the raid receives an epic, a small window shows it. **+1** counts it
   for them, **Someone else** picks who got it, **X** leaves it out. The Raid tab has the same list.
+  Loot still unassigned at the weekly reset stays in the list of raids until it's given out.
+- **Recycle bin**: what you left out with **X**, kept with its raid. **Restore** puts an item back in the unassigned
+  loot. The button is on the Raid tab and the loot window, and on each week in History, when there's something in it.
 - **+n other**: loot from your other raids this week.
 - **Loot totals**: everyone from this week's raids, most loot first.
 - **Benched**: people who were in this raid earlier this week but aren't here now.

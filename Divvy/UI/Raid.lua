@@ -27,9 +27,10 @@ local benchFirst = 1
 
 -- The runs, the one showing (nil: my raid group before it's inside, or nothing yet), and who's in it.
 local function Look(pick)
-    local runs = Loot.Runs()
-    local run = pick and Loot.Find(runs, pick)
+    local run, runs
+    if pick then run, runs = Loot.FindAny(pick) end      -- (an earlier week's, when it still had loot to give out)
     if not run then
+        runs = Loot.Runs()
         run = Loot.Now(runs)
         -- In a raid group but not inside: the next raid isn't known yet, and the last one isn't it.
         if Group.raid and #Group.people > 0 and not (run and run.live) then run = nil end
@@ -39,7 +40,7 @@ local function Look(pick)
     return runs, run, people
 end
 local function Now()
-    if picked and not Loot.Find(Loot.Runs(), picked) then picked = nil end
+    if picked and not Loot.FindAny(picked) then picked = nil end
     return Look(picked)
 end
 function Raid.Live() return Look(nil) end        -- the raid I'm in, whatever is picked here
@@ -77,13 +78,22 @@ local function ListBuild()
         list.rows[i] = b
     end
 end
-local function ListRefresh(runs, run)
+local function ListRefresh(run)
     if not list or not list:IsShown() then return end
-    local rows, now = {}, Loot.Now(runs)
+    local runs = Loot.Runs()
+    local rows, now, id = {}, Loot.Now(runs), run and Loot.IdOf(run)
     if not (now and now.live) and Group.raid and #Group.people > 0 then rows[1] = { L.MY_GROUP, L.MY_GROUP_SUB } end
     for _, r in ipairs(runs) do
         -- The raid I'm in is what shows by itself: picking it goes back to following me.
-        rows[#rows + 1] = { r.raid, Where(r), not r.live and Loot.IdOf(r) or nil, r }
+        rows[#rows + 1] = { r.raid, Where(r), not r.live and Loot.IdOf(r) or nil, Loot.IdOf(r) }
+    end
+    -- Then earlier weeks' raids with loot still to give out, and the one showing even when it's all given out.
+    local older = Loot.Older()
+    local listed = not run or run.wk == Loot.Week()
+    for _, r in ipairs(older) do listed = listed or Loot.IdOf(r) == id end
+    if not listed then table.insert(older, 1, run) end
+    for _, r in ipairs(older) do
+        rows[#rows + 1] = { r.raid, UI.Date(r.s[1].at) .. ", " .. string.format(L.TO_GIVE, #Loot.Unassigned(r)), Loot.IdOf(r), Loot.IdOf(r) }
     end
     if #rows == 0 then rows[1] = { L.NO_RAID, "" } end
     for i, b in ipairs(list.rows) do
@@ -93,7 +103,7 @@ local function ListRefresh(runs, run)
             b.name:SetText(r[1])
             b.sub:SetText(r[2])
             b.id = r[3]
-            b.on:SetShown(r[4] == run)
+            b.on:SetShown(r[4] == id)
         end
     end
     list:SetHeight(12 + math.min(#rows, MAX_RAIDS) * 28)
@@ -354,6 +364,12 @@ function Raid.Build(parent)
         UI.CloseMenus()
         UI.Refresh()
     end)
+    page.bin = UI.BinButton(page, 122, LEFT_W - 232, -1, 22, L.BIN, function(b)
+        UI.Bin(function()
+            local run = Run()
+            return run and UI.Binned({ run }) or {}
+        end, _G.DivvyFrame, b, false)
+    end)
     page.bench.glow = page.bench:CreateTexture(nil, "BACKGROUND", nil, -8)      -- a gold edge round the button
     page.bench.glow:SetPoint("TOPLEFT", -2, 2)
     page.bench.glow:SetPoint("BOTTOMRIGHT", 2, -2)
@@ -444,7 +460,10 @@ function Raid.Refresh()
     page.bench:SetText(string.format(L.BENCHED, #bench))
     page.bench:SetEnabled(#bench > 0)
     UI.Mark(page.bench, view == "bench")
-    ListRefresh(runs, run)
+    ListRefresh(run)
+    page.bin.Count(run and #run.bin or 0)
+    page.sub:SetWidth(LEFT_W - 246 - (page.bin:IsShown() and 238 or 112))
+    page.older = select(2, Loot.Older())
 
     page.empty:SetText(#people > 0 and "" or Group.unread and L.READING or L.NOT_IN_RAID)
     for g, box in ipairs(page.groups) do
@@ -485,7 +504,8 @@ end
 function Raid.Keys()
     if not page then return end
     local held = UI.MinusHeld() and page.run ~= nil
-    page.sub:SetText(held and UI.RED .. string.format(L.KEY_HELD, UI.KeyName()) .. "|r" or ns.GREY .. (page.where or "") .. "|r")
+    page.sub:SetText(held and UI.RED .. string.format(L.KEY_HELD, UI.KeyName()) .. "|r"
+        or ns.GREY .. (page.where or "") .. "|r" .. ((page.older or 0) > 0 and "  " .. UI.PURPLE .. string.format(L.OLDER, page.older) .. "|r" or ""))
     for _, box in ipairs(page.groups) do
         for _, r in ipairs(box.rows) do if r.person then Raid.SetPlus(r, page.run) end end
     end

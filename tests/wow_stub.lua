@@ -302,7 +302,7 @@ function GetRaidRosterInfo(i)
     if not r then return nil end
     local name = r.name:match("^(%S+)")
     if FAKE.hideNames or r.hidden then name = Secret() end
-    return name, 0, r.group, 60, "Class", r.class, "Zone", r.online ~= false, false, "NONE", false, "DAMAGER"
+    return name, 0, r.group, 60, "Class", r.class, r.zone or FAKE.inside and FAKE.inside[1] or FAKE.zone, r.online ~= false, false, "NONE", false, "DAMAGER"
 end
 function UnitFactionGroup() return "Horde", "Horde" end
 function GetRealmName() return "SERVER 1 Realm 1 PvE" end

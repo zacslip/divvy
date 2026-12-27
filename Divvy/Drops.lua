@@ -50,26 +50,27 @@ local function Wanted(id, quality)
     return not (f and MATERIAL[Public((select(6, f(id))), "number") or -1])
 end
 
--- The raid member with this name, or the only one with this first name.
+-- The raid member with this name, or the only one with this first name. The third result: it could be more than one
+-- player, or none of them.
 local function Member(name)
     local first, found = name:match("^(%S+)"), nil
     for _, p in ipairs(ns.Group.people) do
         if p.name == name then return p.name, p.class end
         if name == first and p.name:match("^(%S+)") == first then
-            if found then return name end
+            if found then return name, nil, true end
             found = p
         end
     end
     if found then return found.name, found.class end
-    return name
+    return name, nil, name == first
 end
 
 -- Someone received an item in the session s.
 function Drops.Got(s, who, link)
     local id = tonumber(link:match("|Hitem:(%d+)"))
     if not id or not Wanted(id, Quality(link)) then return end
-    local w, c = Member(who)
-    ns.Loot.Got(s, w, c or s.p[w], id)
+    local w, c, unsure = Member(who)
+    ns.Loot.Got(s, w, c or s.p[w], id, unsure)
 end
 
 ns.OnEvent("CHAT_MSG_LOOT", function(text)
