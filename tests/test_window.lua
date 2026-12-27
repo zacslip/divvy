@@ -87,7 +87,7 @@ local function Icon(name) return find(function(o) return o.it and o.edge and o:I
 Icon("Bluey Heeler"):Click()
 check(Seen(L.FIX) and Has("Bluey Heeler, Hyjal Summit"), "a click on an item: fix it")
 Click(L.OFFSPEC)
-check(Count("Bluey Heeler") == 0 and Icon("Bluey Heeler") and Seen(L.OFFSPEC_SHORT), "offspec still shows, but doesn't count")
+check(Count("Bluey Heeler") == 1 and Icon("Bluey Heeler") and Seen(L.OFFSPEC_SHORT), "offspec is marked, and still counts")
 Icon("Bluey Heeler"):Click()
 Click(L.SOMEONE_GOT)
 check(Seen("Who got Dragon Shield?"), "someone else got it: who?")
@@ -413,7 +413,7 @@ do
             for i, x in ipairs(r.all) do out[i] = Plain(x._text) end
             return table.concat(out, " ") .. "= " .. Plain(r.ever._text)
         end
-        check(All("Aa Aa") == "2 5 1  = 8" and All("Bb Bb") == "0 2 5  = 7" and All("Cc Cc") == "0 0 0  = 0", "all time: a number beside each raid's items, then the total")
+        check(All("Aa Aa") == "2 5 1  = 8" and All("Bb Bb") == "0 2 5  = 7" and All("Cc Cc") == "0 1 0  = 1", "all time: a number beside each raid's items, then the total")
         find(function(o) return o.key == "all" and o:IsVisible() end):Click()
         check(find(function(o) return o.row and o.all and o:IsVisible() end).row.name == "Aa Aa", "they sort too")
         local n = 0

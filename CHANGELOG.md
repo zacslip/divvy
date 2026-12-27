@@ -15,7 +15,7 @@ First version.
 - "+1 other" beside a name is loot from your other raids this week.
 - Loot totals down the right of the Raid tab: everyone from this week's raids, most loot first, from this raid, for the week and all time. Point at a name there and that player lights up in gold in the groups too, and the other way round, or the Benched button does if they're benched.
 - Benched shows who was in this raid earlier this week but isn't here now.
-- Click an item to give it to someone else, mark it offspec (shown but not counted) or remove it.
+- Click an item to give it to someone else, mark it offspec (it still counts) or remove it.
 - Every column in the loot totals and History sorts: click its heading, and again to turn it round.
 - History tab: every week, with everyone from your raids and a column per raid: the items from that week and an all-time number beside them. The all-time total is on the far right. Click a line for everything that player has had.
 - It shows your own raids only. Everything stays on your PC: nothing is sent to anyone or posted in chat.

@@ -10,7 +10,7 @@
 -- An entry is one piece of loot:
 --   { k = ID, t = when, i = item ID (nil: a +1 without an item), r, rc = who received it and their class,
 --     a = "u" unassigned, "a" counted for w, "x" taken off, w, c = who it's counted for and their class,
---     o = true for offspec (shown, not counted) }
+--     o = true for offspec (only a mark: every piece counts as 1) }
 -- A run is one raid lockout: that raid's sessions in one of the game's reset weeks. A new week starts empty by
 -- itself: nothing is ever reset or moved.
 local ADDON, ns = ...
@@ -154,13 +154,13 @@ function Loot.Unassigned(run)
     return out
 end
 
--- What someone has from a run: their pieces, and how many count (offspec doesn't).
+-- What someone has from a run: their pieces, and how many (every piece counts as 1, offspec too).
 function Loot.Of(run, name)
     local out, n = {}, 0
     for _, it in ipairs(run and run.items or {}) do
         if it.x.a == "a" and it.x.w == name then
             out[#out + 1] = it
-            if not it.x.o then n = n + 1 end
+            n = n + 1
         end
     end
     return out, n
@@ -236,11 +236,9 @@ function Loot.Table(runs)
                 local r = Row(x.w, x.c)
                 r.by[run.raid] = r.by[run.raid] or {}
                 table.insert(r.by[run.raid], it)
-                if not x.o then
-                    n, r.total = n + 1, r.total + 1
-                    r.has[run.raid] = (r.has[run.raid] or 0) + 1
-                    if run.live and it.s == run.s[#run.s] then r.session = r.session + 1 end
-                end
+                n, r.total = n + 1, r.total + 1
+                r.has[run.raid] = (r.has[run.raid] or 0) + 1
+                if run.live and it.s == run.s[#run.s] then r.session = r.session + 1 end
             end
         end
     end
@@ -252,7 +250,7 @@ function Loot.AllTime()
     local raids, seen, by = {}, {}, {}
     for _, s in ipairs(Loot.Sessions()) do
         for _, x in ipairs(s.e) do
-            if x.a == "a" and not x.o then
+            if x.a == "a" then
                 if not seen[s.r] then seen[s.r] = true; raids[#raids + 1] = s.r end
                 local r = by[x.w] or { total = 0, has = {} }
                 by[x.w] = r

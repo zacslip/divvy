@@ -198,7 +198,7 @@ local got, n = Loot.Of(run, "Bingo Heeler")
 check(#got == 1 and n == 1 and got[1].x.r == "Bluey Heeler" and #Loot.Unassigned(run) == 0, "given to someone else: it's theirs, and who received it is kept")
 Loot.Offspec(got[1], true)
 got, n = Loot.Of(Loot.Runs(run.wk)[1], "Bingo Heeler")
-check(#got == 1 and n == 0, "offspec shows but doesn't count")
+check(#got == 1 and n == 1 and got[1].x.o, "offspec is marked, and counts like any other piece")
 Loot.TakeOff(got[1])
 run = Loot.Runs(run.wk)[1]
 check(#Loot.Of(run, "Bingo Heeler") == 0 and #run.items == base + (run.wk == Loot.Week() and 1 or 0), "taken off: back to unassigned while it's still that week")

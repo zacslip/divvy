@@ -16,7 +16,7 @@ Open it with `/divvy` or the minimap button. Right-click the button, or type `/d
 - **+n other**: loot from your other raids this week.
 - **Loot totals**: everyone from this week's raids, most loot first.
 - **Benched**: people who were in this raid earlier this week but aren't here now.
-- **Click an item** to move it to someone else, mark it offspec (shown, not counted) or remove it.
+- **Click an item** to move it to someone else, mark it offspec (it still counts) or remove it.
 - **History**: everyone from your raids, a week at a time, with a column per raid:
   the items from that week and how many they've had from that raid all time, then the all-time total. Click a line
   for everything that player has had. A new week starts by itself at the game's weekly reset.

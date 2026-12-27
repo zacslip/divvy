@@ -133,7 +133,7 @@ function UI.Piece(parent, x, y, size, plain)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints()
     b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    b.os = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.os = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
     b.os:SetPoint("CENTER")
     function b.Set(it)
         b.it = it
@@ -142,10 +142,9 @@ function UI.Piece(parent, x, y, size, plain)
         local id = it.x.i
         local _, q = UI.ItemInfo(id)
         local c = QUALITY[q] or WHITE
-        b.edge:SetColorTexture(c[1], c[2], c[3], it.x.o and 0.4 or 1)
+        b.edge:SetColorTexture(c[1], c[2], c[3], 1)
         local icon = id and C_Item.GetItemIconByID and ns.Public(C_Item.GetItemIconByID(id))
         b.icon:SetTexture(icon or (id and "Interface\\Icons\\INV_Misc_QuestionMark") or UI.ICON)
-        b.icon:SetAlpha(it.x.o and 0.4 or 1)
         b.os:SetText(it.x.o and L.OFFSPEC_SHORT or "")
     end
     b:SetScript("OnEnter", function(self)

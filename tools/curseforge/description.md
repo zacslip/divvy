@@ -17,7 +17,7 @@ Open it with **/divvy** or the minimap button. Right-click the button, or type *
 - Drag the window anywhere and it stays there, or turn it off in **Settings**: the same list is on the Raid tab.
 
 **Fixing things**
-- Click an item to give it to someone else, mark it offspec (shown but not counted) or remove it.
+- Click an item to give it to someone else, mark it offspec (it still counts) or remove it.
 
 **History**
 - Every week, with everyone from your raids and a column per raid, plus all-time totals for each raid and overall. Click a line for everything that player has had.
