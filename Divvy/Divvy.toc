@@ -7,6 +7,7 @@
 ## IconTexture: Interface\AddOns\Divvy\Media\icon
 ## AddonCompartmentFunc: Divvy_OnAddonCompartmentClick
 ## X-License: MIT
+## X-Curse-Project-ID: 1907675
 
 Strings.lua
 Core.lua
