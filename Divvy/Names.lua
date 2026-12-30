@@ -54,6 +54,35 @@ local function FromGuild(first, class)
     return nAny == 1 and any or nil
 end
 
+-- Everyone in the guild now, by name. The game sends the roster often, so it's only read again shortly after it
+-- does, and "GUILD" fires only when someone joined or left.
+local guild = {}
+local function ReadGuild()
+    if not (IsInGuild and GetNumGuildMembers and GetGuildRosterInfo) then return end
+    local inOne = Public(IsInGuild(), "boolean")
+    local n = Public((GetNumGuildMembers()), "number") or 0
+    if inOne == nil or inOne and n == 0 then return end      -- hidden, or not loaded yet: what we had stands
+    local now, all, changed = {}, true, false
+    for i = 1, inOne and n or 0 do
+        local key = Names.Key(Public((GetGuildRosterInfo(i)), "string"))
+        if key then now[key] = true else all = false end
+    end
+    if not all then for key in pairs(guild) do now[key] = true end end      -- some were hidden: nobody is dropped
+    for key in pairs(now) do changed = changed or not guild[key] end
+    for key in pairs(guild) do changed = changed or not now[key] end
+    guild = now
+    if changed then ns.Fire("GUILD") end
+end
+local queued = false
+ns.OnEvent("GUILD_ROSTER_UPDATE", function()
+    if queued then return end
+    queued = true
+    C_Timer.After(1, function() queued = false; ns.Safe(ReadGuild) end)
+end)
+
+-- Are they in my guild now?
+function Names.InGuild(name) return (ns.testGuild or guild)[name] == true end
+
 -- A group member's name: from the unit, else from the raid screen's own row (rosterName). nil when the game won't say (hidden in a fight, or not loaded).
 -- When the game only gave a first name the second result is true, and the third is the one guildie it fits, if any:
 -- only a guess, as the rest may still be loading.

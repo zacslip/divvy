@@ -42,9 +42,10 @@ end
 
 function Dev.TestData(on)
     if not on then
-        ns.testPeople, ns.testDB = nil, nil
+        ns.testPeople, ns.testDB, ns.testGuild = nil, nil, nil
     else
-        local people = {}
+        local people, guild = {}, {}
+        for i = 1, 50 do guild[(Person(i))] = i % 6 ~= 0 end        -- every sixth is from outside the guild
         for i = 1, 20 do
             local name, class = Person(i)
             people[i] = { name = name, class = class, group = math.floor((i - 1) / 5) + 1, online = i ~= 7,
@@ -65,7 +66,7 @@ function Dev.TestData(on)
         list[#list + 1] = Make("Onyxia's Lair", 200, Ago(0.85), Ago(0.8), 1, 40, 5, 6)
         list[#list + 1] = Make("Hyjal Summit", 100, Ago(0.7), Ago(0.6), 4, 23, 10, 7)
         list[#list + 1] = Make("Hyjal Summit", 100, now - math.min(2 * hour, math.floor(open * 0.3)), now, 1, 20, 7, 8)
-        ns.testPeople, ns.testDB = people, { sessions = list }
+        ns.testPeople, ns.testDB, ns.testGuild = people, { sessions = list }, guild
     end
     ns.Group.people = {}
     ns.Fire("RAID")

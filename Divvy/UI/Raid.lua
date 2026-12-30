@@ -261,7 +261,7 @@ local function DrawTotals()
         r:SetShown(p ~= nil)
         r.who = p and p.name
         if p then
-            r.rank:SetText(totalFirst + i - 1)
+            r.rank:SetText((ns.Names.InGuild(p.name) and ns.GOLD or ns.GREY) .. (totalFirst + i - 1) .. "|r")      -- gold: a guildie
             r.name:SetText(UI.Name(p.name, p.class))
             r.here:SetText(UI.Count(p.here))
             r.week:SetText(UI.Count(p.total))
@@ -532,4 +532,5 @@ function Raid.CloseList()
 end
 
 -- A raid of mine starting: the tab goes back to following it.
+ns.Listen("GUILD", function() if page and page:IsVisible() then DrawTotals() end end)
 ns.Listen("RAID", function() picked, view = nil, nil end)

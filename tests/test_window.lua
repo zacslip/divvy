@@ -322,14 +322,14 @@ do
     local bar = find(function(o) return o.knob and o:IsVisible() end)
     local function Lines() return findAll(function(o) return o.rank and o.who and o:IsVisible() end) end
     local shown = #Lines()
-    check(bar and shown < 40 and bar._max == 40 - shown + 1 and Lines()[1].rank._text == 1, "40 players: the loot totals get a scroll bar")
+    check(bar and shown < 40 and bar._max == 40 - shown + 1 and Plain(Lines()[1].rank._text) == "1", "40 players: the loot totals get a scroll bar")
     check(not bar.up._enabled and bar.down._enabled, "at the top, only down")
     bar:SetValue(bar._max)
-    check(Lines()[shown].rank._text == 40 and bar.up._enabled and not bar.down._enabled, "dragged to the end: the last player")
+    check(Plain(Lines()[shown].rank._text) == "40" and bar.up._enabled and not bar.down._enabled, "dragged to the end: the last player")
     bar.up:Click()
-    check(Lines()[shown].rank._text == 39 and bar:GetValue() == bar._max - 1, "the arrow goes up one")
+    check(Plain(Lines()[shown].rank._text) == "39" and bar:GetValue() == bar._max - 1, "the arrow goes up one")
     bar._parent._scripts.OnMouseWheel(bar._parent, 1)
-    check(Lines()[shown].rank._text == 36, "and the mouse wheel three")
+    check(Plain(Lines()[shown].rank._text) == "36", "and the mouse wheel three")
     bar:SetValue(1)
     local seen = {}
     for _, l in ipairs(Lines()) do seen[l.who] = true end

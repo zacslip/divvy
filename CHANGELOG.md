@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Loot totals: the number beside a guildie is gold. Everyone else's stays grey.
+
 ## 0.1.0
 
 First version.
