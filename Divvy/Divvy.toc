@@ -2,7 +2,7 @@
 ## Title: Divvy
 ## Notes: Guild raid loot: who's had what this week, and every week before.
 ## Author: zacslip
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: DivvyDB
 ## IconTexture: Interface\AddOns\Divvy\Media\icon
 ## AddonCompartmentFunc: Divvy_OnAddonCompartmentClick
